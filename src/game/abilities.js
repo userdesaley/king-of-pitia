@@ -1,6 +1,7 @@
 // What each rank does for the player. One function per ability; main.js shows the result.
 import { GAME_CONFIG } from '../config.js';
 import { scareCat } from './cat.js';
+import { orderIsExact } from './orders.js';
 
 // Combat soldier: after his first pita he calms down a little and stays for the second.
 // Returns true if he still wants more. Everyone else leaves after one.
@@ -20,7 +21,7 @@ export function poundStep(state, dt) {
   const events = [];
   if (state.gameOver || state.tapePlaying || state.radioAwayTimer > 0) return events;
   for (const customer of state.queue) {
-    if (!customer.doubleOrder) continue;
+    if (!customer.pounds) continue;
     if (customer.anger < GAME_CONFIG.fighterPoundAnger) { customer.poundTimer = 0; continue; }
     customer.poundTimer += dt;
     if (customer.poundTimer < GAME_CONFIG.fighterPoundSeconds) continue;
@@ -31,6 +32,31 @@ export function poundStep(state, dt) {
     events.push({ customer, tray, scaredCat: scareCat(state).ok });
   }
   return events;
+}
+
+// Officer: his inspection starts when he reaches the counter and lasts a few seconds. Until it ends every wrong
+// ingredient costs more, but everyone in line gets angry more slowly.
+export function inspector(state) {
+  if (state.radioAwayTimer > 0) return null;
+  return state.queue.find((customer) => customer.inspectLeft > 0 && state.elapsed >= (customer.arrivesAt ?? 0)) || null;
+}
+// Returns 'start' or 'end' when an inspection begins or is over.
+export function inspectStep(state, dt) {
+  let event = null;
+  for (const customer of state.queue) {
+    if (!(customer.inspectLeft > 0) || state.elapsed < (customer.arrivesAt ?? 0)) continue;
+    if (!customer.inspecting) { customer.inspecting = true; event = 'start'; }
+    customer.inspectLeft = Math.max(0, customer.inspectLeft - dt);
+    if (customer.inspectLeft === 0) event = 'end';
+  }
+  return event;
+}
+// Call while the finished pita is still in state.pita. Returns the points for this serving and uses up a waiting double;
+// a perfect pita for the officer doubles the serving after it.
+export function scoreServing(state, customer) {
+  const doubled = state.doubleNext, perfect = orderIsExact(state.pita, state.activeOrder);
+  state.doubleNext = customer.type === 'officer' && perfect;
+  return { points: servePoints(customer) * (doubled ? GAME_CONFIG.officerMultiplier : 1), doubled, perfect };
 }
 
 // NCO: he runs the storeroom. Serving him fills the emptiest tray to the top.

@@ -32,13 +32,22 @@ export const GAME_CONFIG = {
   bigCatLingerSeconds: 1.2, // it stays a moment after emptying the tray
   bigCatSaveBonus: 5,      // points for shooing it before the first bite
   // The combat soldier: a double order, and he pounds the counter when he is nearly out of patience.
-  fighterMinLevel: 3,
+  fighterMinLevel: 3,      // from here he pounds the counter and may order two pitas
+  fighterDoubleChance: .1, // chance of a double order at fighterMinLevel
+  fighterDoubleStep: .1,   // more common every level
+  fighterDoubleMax: .8,
   fighterPitas: 2,
   fighterCalm: 30,         // the first pita lowers his anger by this much
   fighterLastBonus: 15,    // points for his second pita (the first gives serveBonus)
   fighterPoundAnger: 76,   // his face is furious from here on
   fighterPoundSeconds: 1.5,
   fighterSpillUnits: 1,    // food lost from a random tray per hit
+  // The officer inspects: mistakes cost more while he is in line, a perfect pita doubles the next serving.
+  officerPenalty: 10,      // instead of extraPenalty
+  officerWalkSeconds: 1.8, // he starts to inspect once he has reached the counter
+  officerMultiplier: 2,
+  officerInspectSeconds: 8,// the inspection is short; after it he waits like everyone else
+  officerAngerSpeed: .5,   // during it everyone holds back, so the player can work carefully
   ncoCatSpeed: 1.5,        // while an NCO waits he feeds the cats, so the next one comes sooner
   angerLevelStep: .025,    // additional anger speed per level, on top of level patience
   catFirstDelay: 14,       // seconds (counted while level >= catMinLevel) before the first cat
@@ -108,6 +117,14 @@ export function catDelayForLevel(level) {
   const base = Math.max(GAME_CONFIG.catDelayMin, GAME_CONFIG.catDelayBase - GAME_CONFIG.catDelayStep * (level - 1));
   const jitter = 1 + (Math.random() * 2 - 1) * GAME_CONFIG.catDelayJitter;
   return Math.max(GAME_CONFIG.catDelayMin * .8, base * jitter);
+}
+// The first served count that belongs to a level (used by practice mode).
+export function servedForLevel(level) {
+  return level <= 7 ? LEVEL_STARTS[Math.max(1, level) - 1] : 47 + (level - 7) * 12;
+}
+export function doubleOrderChance(level) {
+  if (level < GAME_CONFIG.fighterMinLevel) return 0;
+  return Math.min(GAME_CONFIG.fighterDoubleMax, GAME_CONFIG.fighterDoubleChance + GAME_CONFIG.fighterDoubleStep * (level - GAME_CONFIG.fighterMinLevel));
 }
 export function bigCatWarnSeconds(level) {
   return Math.max(GAME_CONFIG.bigCatWarnMin, GAME_CONFIG.bigCatWarnSeconds - GAME_CONFIG.bigCatWarnStep * Math.max(0, level - GAME_CONFIG.bigCatMinLevel));

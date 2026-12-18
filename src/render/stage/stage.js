@@ -113,12 +113,25 @@ export function createGameScene(canvas, onAction) {
       s.more = svgGroup(`${ink('M-34 -24H34V24H-34Z', '#ffd83a')}<text y="15" ${TEXT} direction="ltr" font-size="38"></text>`);
       s.more.setAttribute('transform', `translate(${s.x + 157} ${METER_Y[kind] + 170})`); s.moreText = s.more.querySelector('text'); L.meters.append(s.more);
     }
+    if (kind === 'officer') { // his clipboard: while you see it, mistakes cost double
+      s.board = svgGroup(`<g data-live="1">${ink('M-30 -34H30V40H-30Z', '#b98b52')}${ink('M-23 -24H23V33H-23Z', '#fffef2', 'style="stroke-width:2.5"')}${ink('M-13 -42H13V-26H-13Z', '#b9c0c0', 'style="stroke-width:3"')}${thin('M-15 -12H15M-15 0H15M-15 12H4')}<path d="M8 24L24 2L31 7L15 29L6 32Z" fill="#2456b8" class="ink" style="stroke-width:2.5"/>${ink('M-36 48H36V62H-36Z', '#fffbd0', 'style="stroke-width:3"')}<rect data-time x="-33" y="51" width="66" height="8" fill="#2456b8"/></g>`);
+      s.boardTime = s.board.querySelector('[data-time]');
+      s.boardAt = -9; L.meters.append(s.board);
+    }
     s.say = s.bubble.querySelector('text'); L.bubbles.append(s.bubble);
     actors.set(s.id, s);
     return s;
   }
-  function removeActor(s) { [s.root, s.hands, s.meter, s.bubble, s.more].forEach((e) => e?.remove()); actors.delete(s.id); }
+  function removeActor(s) { [s.root, s.hands, s.meter, s.bubble, s.more, s.board].forEach((e) => e?.remove()); actors.delete(s.id); }
   function leave(s, seconds) { s.goal = 1; s.walkSeconds = seconds; }
+
+  function dismiss(id) { const s = actors.get(id); if (s) { s.dismissed = true; leave(s, .9); s.root.style.pointerEvents = s.hands.style.pointerEvents = 'none'; } }
+  const officerAt = (slot) => [...actors.values()].find((s) => s.kind === 'officer' && s.slot === slot && !s.served);
+  function officerReport(slot) {
+    const s = officerAt(slot); if (!s) return;
+    s.boardAt = T; write(s.say, 'נרשם בדוח!'); s.bubbleAt = T; s.bubbleUntil = Math.max(s.bubbleUntil, T + 2.4);
+  }
+  function officerVerdict(slot, perfect) { const s = officerAt(slot); if (s) s.verdict = perfect ? 'עומד בתקן!' : 'ככה לא מגישים'; }
 
   // One hit on the counter: everything jumps and a portion falls off a tray, toward the player.
   let poundAt = -9;
@@ -137,6 +150,10 @@ export function createGameScene(canvas, onAction) {
       else if (s.goal === 1 && !s.served) { s.goal = 0; s.walkSeconds = 1.1; } // back from the formation
       s.targetAnger = customer.anger;
       if (s.more) write(s.moreText, `×${customer.pitasLeft}`);
+      if (s.board) {
+        s.inspecting = customer.inspectLeft > 0;
+        const width = Math.round(66 * clamp((customer.inspectLeft || 0) / GAME_CONFIG.officerInspectSeconds)); if (+s.boardTime.getAttribute('width') !== width) s.boardTime.setAttribute('width', width);
+      }
     }
     actors.forEach((s) => { if (!present.has(s.id) && !s.served && s.goal === 0) leave(s, 1); }); // called to the formation
   }
@@ -148,12 +165,17 @@ export function createGameScene(canvas, onAction) {
     else if (s.snackAt !== undefined && T >= s.snackAt && T < s.snackAt + 1.5) mood = 'happy'; // the first of two pitas
     if (s.served) { s.targetAnger = 0; if (T > s.servedAt + 1.15 && s.goal === 0) leave(s, 2); }
     const arrived = s.out === 0 && !s.greeted;
-    if (setMood(s, mood, T) || arrived) { s.greeted ||= s.out === 0; write(s.say, mood === 'dance' ? DANCE[s.kind] : mood === 'happy' && !s.served ? 'עוד אחת, אחי!' : LINES[s.kind][mood]); s.bubbleAt = T; s.bubbleUntil = T + (mood === 'furious' ? 60 : 3.4); }
+    if (setMood(s, mood, T) || arrived) { s.greeted ||= s.out === 0; write(s.say, mood === 'dance' ? DANCE[s.kind] : mood === 'happy' && !s.served ? 'עוד אחת, אחי!' : mood === 'happy' && s.verdict ? s.verdict : LINES[s.kind][mood]); s.bubbleAt = T; s.bubbleUntil = T + (mood === 'furious' ? 60 : 3.4); }
     animateActor(s, T, dt, env);
-    if (s.out === 1 && s.goal === 1) { if (s.served) removeActor(s); else { show(s.meter, false); show(s.bubble, false); if (s.more) show(s.more, false); } return; }
+    if (s.out === 1 && s.goal === 1) { if (s.served || s.dismissed) removeActor(s); else { show(s.meter, false); show(s.bubble, false); if (s.more) show(s.more, false); if (s.board) show(s.board, false); } return; }
     const still = s.out === 0, a = clamp(s.anger / 100), h = 130 * a;
     show(s.meter, still && !s.served);
     if (s.more) show(s.more, still && !s.served);
+    if (s.board) {
+      const jolt = Math.exp(-(T - s.boardAt) * 4) * q;
+      show(s.board, still && !s.served && s.inspecting);
+      s.board.setAttribute('transform', `translate(${s.x + 157} ${METER_Y.officer + 186}) rotate(${6 + Math.sin(T * 2) * 3 * q + Math.sin(T * 40) * 14 * jolt}) scale(${1 + jolt * .5})`);
+    }
     s.meterFill.setAttribute('y', 130 - h); s.meterFill.setAttribute('height', h);
     color(s.meterFill, gear.tapePlaying ? '#4aa3d9' : a < .5 ? mix([76, 160, 30], [222, 160, 30], a * 2) : mix([222, 160, 30], [200, 30, 20], a * 2 - 1));
     show(s.bubble, still && T < s.bubbleUntil && arrest < 0);
@@ -202,6 +224,11 @@ export function createGameScene(canvas, onAction) {
     const ready = Boolean(order) && Object.values(order).every((n) => n === 0);
     if (ready !== held.ready) { held.ready = ready; held.readyAt = T + .34; }
   }
+  // The sign on the plate while the next serving is worth double.
+  const doubleSign = svgGroup(`${ink('M-92 -21L92 -25V21L-92 25Z', '#ffd83a')}<text y="11" ${TEXT} direction="rtl" font-size="31" fill="#14140f">ניקוד \u2066×2\u2069</text>`), doubled = { on: false, at: -9 };
+  show(doubleSign, false); L.held.after(doubleSign);
+  function setDouble(on) { if (on && !doubled.on) doubled.at = T; doubled.on = on; show(doubleSign, on); }
+  function stepDouble() { if (doubled.on) doubleSign.setAttribute('transform', `translate(${PLATE.x} 889) scale(${1 + Math.exp(-(T - doubled.at) * 4) * .6 * q + Math.sin(T * 5) * .03 * q})`); }
   function dropPita() { held.on = false; show(L.held, false); pileTop.style.display = ''; }
   function stepPita() {
     if (!held.on) return;
@@ -368,14 +395,14 @@ export function createGameScene(canvas, onAction) {
     write(cookSay, cook.mood === 'calm' ? 'חררר... פששש...' : T - kitchen.tossAt < 1.5 ? 'קח, קח, יש עוד' : 'מה? מי? לא ישנתי!');
     L.counter.setAttribute('transform', `translate(0 ${slam * 4})`);
     id('jeep').setAttribute('transform', `translate(${-300 + ((T * 95) % 2100) * q} ${Math.sin(T * 16) * 2 * q})`);
-    stepTrays(dt); stepPita(); stepCat(dt); stepGear(); stepGuide(); stepArrest(dt, env); stepFlying(); // last, so new pieces and texts are in place before painting
+    stepTrays(dt); stepPita(); stepDouble(); stepCat(dt); stepGear(); stepGuide(); stepArrest(dt, env); stepFlying(); // last, so new pieces and texts are in place before painting
     if (pointer) { canvas.style.cursor = painter.hit(pointer) ? 'pointer' : 'default'; pointer = null; }
     painter.paint();
   }
   function resetForNewGame() {
     [...actors.values()].forEach(removeActor);
     flights.splice(0).forEach((f) => f.g.remove()); pops.splice(0).forEach((p) => p.g.remove());
-    dropPita(); hideCat(); setCatThreat(0, false); setWorker(false); arrest = -1; guide = false; spat.at = -9; spat.to = null; poundAt = -9; radioBuzz.at = -9; kitchen.tossAt = -9;
+    dropPita(); hideCat(); setCatThreat(0, false); setDouble(false); setWorker(false); arrest = -1; guide = false; spat.at = -9; spat.to = null; poundAt = -9; radioBuzz.at = -9; kitchen.tossAt = -9;
     Object.assign(gear, { tapePlaying: false, radioAway: false }); trays.forEach((t) => { t.holdUntil = 0; t.level = t.target = 100; });
   }
   // A quiet line-up behind the start menu.
@@ -383,7 +410,7 @@ export function createGameScene(canvas, onAction) {
 
   return {
     stage: svg, painter, render, setCustomers, setTrayData, setGearState, setPita, setWorker, setGuide: (on) => { guide = on; }, servePita, animateWorker, supplyTray, resetForNewGame, showcase,
-    catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, poundCounter, hideCat, spatulaSwing, startJailSequence, updateJail,
+    catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, poundCounter, officerReport, officerVerdict, dismiss, setDouble, hideCat, spatulaSwing, startJailSequence, updateJail,
     popupAtTray: (i, text, kind) => popup(text, trayCenter(i) + 20, 700, { color: COLORS[kind] }),
     popupAtSlot: (slot, text, kind) => popup(text, SLOT_X[slot] ?? 900, 330, { color: COLORS[kind], size: 96 }),
     popupAtRadio: (text, kind) => { popup(text, 1860, 470, { color: COLORS[kind], size: 84 }); },

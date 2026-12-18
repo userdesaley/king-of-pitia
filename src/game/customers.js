@@ -1,4 +1,5 @@
-import { GAME_CONFIG, levelForServed, levelParams } from '../config.js';
+import { GAME_CONFIG, doubleOrderChance, levelForServed, levelParams } from '../config.js';
+import { inspector } from './abilities.js';
 
 let nextCustomerId = 1;
 
@@ -13,8 +14,10 @@ export function chooseRank(level) {
   return 'regular';
 }
 
-export function createCustomer(level) {
-  const type = chooseRank(level);
+// wanted = { type, double } lets practice mode call a specific soldier.
+export function createCustomer(level, wanted = {}) {
+  const type = wanted.type ?? chooseRank(level);
+  const double = type === 'combat' && (wanted.double ?? Math.random() < doubleOrderChance(level));
   const rank = GAME_CONFIG.customerRanks[type];
   // Patience is fixed when the soldier arrives: level patience, scaled by the rank (commanders are more patient).
   // Anger rises with rank and level: patience shortens by levelParams, with a small
@@ -26,8 +29,10 @@ export function createCustomer(level) {
     type,
     label: rank.label,
     anger: 0,
-    pitasLeft: type === 'combat' && level >= GAME_CONFIG.fighterMinLevel ? GAME_CONFIG.fighterPitas : 1,
-    doubleOrder: type === 'combat' && level >= GAME_CONFIG.fighterMinLevel,
+    pitasLeft: double ? GAME_CONFIG.fighterPitas : 1,
+    doubleOrder: double,
+    pounds: type === 'combat' && (double || level >= GAME_CONFIG.fighterMinLevel),
+    inspectLeft: type === 'officer' ? GAME_CONFIG.officerInspectSeconds : 0,
     poundTimer: 0,
     angerRate: 100 / seconds,
     bobOffset: Math.random() * Math.PI * 2,
@@ -35,20 +40,23 @@ export function createCustomer(level) {
   };
 }
 
-export function spawnCustomer(state) {
+export function spawnCustomer(state, wanted) {
   if (state.queue.length >= GAME_CONFIG.maxQueue) return null;
   const occupied = new Set(state.queue.map((customer) => customer.slot));
   const available = [0, 1, 2, 3].filter((slot) => !occupied.has(slot));
-  const customer = createCustomer(levelForServed(state.served));
+  const customer = createCustomer(levelForServed(state.served), wanted);
   customer.slot = available[Math.floor(Math.random() * available.length)];
+  customer.arrivesAt = state.elapsed + GAME_CONFIG.officerWalkSeconds;
   state.queue.push(customer);
   return customer;
 }
 
 export function customerAngerStep(state, dt) {
   if (state.gameOver || state.radioAwayTimer > 0 || state.tapePlaying) return null; // radio: away, tape: calmed
+  const speed = inspector(state) ? GAME_CONFIG.officerAngerSpeed : 1;
+  const limit = state.noLose ? 99 : 100; // practice mode can switch losing off
   for (const customer of state.queue) {
-    customer.anger = Math.min(100, customer.anger + customer.angerRate * dt);
+    customer.anger = Math.min(limit, customer.anger + customer.angerRate * speed * dt);
     if (customer.anger >= 100) return customer;
   }
   return null;

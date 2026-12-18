@@ -1,10 +1,10 @@
-import { GAME_CONFIG, INGREDIENTS, levelForServed } from './config.js';
+import { GAME_CONFIG, INGREDIENTS, levelForServed, servedForLevel } from './config.js';
 import { createGameState } from './game/state.js';
 import { generateOrder } from './game/orders.js';
 import { customerAngerStep, spawnCustomer, spawnStep } from './game/customers.js';
 import { addIngredient, refillTray } from './game/trays.js';
 import { catStep, scareCat } from './game/cat.js';
-import { ncoRefill, poundStep, servePoints, takePita } from './game/abilities.js';
+import { inspectStep, inspector, ncoRefill, poundStep, scoreServing, takePita } from './game/abilities.js';
 import { isRadioReady, isTapeReady, tapeProgress, useRadio, useTape } from './game/tape.js';
 import {
   isBaseDiningAmbienceEnabled,
@@ -56,6 +56,7 @@ function refreshUi() {
   scene.setPita(state.pita);
   scene.setCatThreat(state.cat?.kind === 'big' ? state.cat.warnTimer / state.cat.warnTotal : 0, Boolean(state.cat) && !state.catShooed);
   scene.setWorker(state.workerOpen);
+  scene.setDouble(state.doubleNext);
   scene.setGuide(state.served === 0);
   scene.setGearState({
     tapeReady: isTapeReady(state),
@@ -71,7 +72,7 @@ function refreshUi() {
 
 function message(msg, duration = 1800) { showToast(msg, duration); }
 
-function startGame() {
+function startGame({ level = 0 } = {}) { // level > 0 = practice mode from that level
   stopTapeSong();
   stopRadioCall();
   stopPoliceSiren();
@@ -81,6 +82,15 @@ function startGame() {
   state = createGameState();
   scene.resetForNewGame();
   state.phase = 'game';
+  state.practice = level > 0;
+  if (state.practice) {
+    state.served = servedForLevel(level);
+    state.score = PRACTICE_SCORE;
+    state.noLose = $('practice-no-lose').checked;
+    state.activeOrder = generateOrder(level);
+    state.remainingCounts = { ...state.activeOrder };
+  }
+  $('practice-bar').classList.toggle('hidden', !state.practice);
   spawnCustomer(state);
   renderUiTimer = 0;
   showGameHud(true);
@@ -88,7 +98,7 @@ function startGame() {
   $('player-name').value = '';
   $('name-error').textContent = '';
   refreshUi();
-  message('לחצו על הפיתה, הרכיבו את המנה ולחצו על הלקוח שתרצו להגיש לו.');
+  message(state.practice ? `אימון ברמה ${level}. הכפתורים למעלה מזמינים דמויות.` : 'לחצו על הפיתה, הרכיבו את המנה ולחצו על הלקוח שתרצו להגיש לו.', 2600);
 }
 
 function togglePita() {
@@ -104,12 +114,16 @@ function togglePita() {
 
 function onIngredient(id) {
   if (state.phase !== 'game') return;
-  const result = addIngredient(state, id);
+  const officer = inspector(state);
+  const result = addIngredient(state, id, officer ? GAME_CONFIG.officerPenalty : GAME_CONFIG.extraPenalty);
   if (!result.ok) { message(result.reason); return; }
   state.score = Math.max(0, state.score + result.points);
   const trayIndex = INGREDIENTS.findIndex(i => i.id === id);
   scene.popupAtTray(trayIndex, result.points > 0 ? `+${result.points}` : `-${-result.points}`, result.extra ? 'bad' : 'plus');
-  if (result.extra) message(`רכיב מיותר! ירדו ${GAME_CONFIG.extraPenalty} נקודות.`, 1400);
+  if (result.extra && officer) {
+    scene.officerReport(officer.slot);
+    message(`הקצין רשם אתכם בדוח! רכיב מיותר לידו עולה ${GAME_CONFIG.officerPenalty} נקודות.`, 2200);
+  } else if (result.extra) message(`רכיב מיותר! ירדו ${GAME_CONFIG.extraPenalty} נקודות.`, 1400);
   refreshUi();
 }
 
@@ -217,12 +231,13 @@ function serveCustomer(customer) {
     return;
   }
   const levelBefore = levelForServed(state.served);
-  const earned = servePoints(customer), wantsMore = takePita(customer);
+  const { points: earned, doubled, perfect } = scoreServing(state, customer), wantsMore = takePita(customer);
   state.score += earned;
   scene.popupAtSlot(customer.slot, `+${earned}`, 'gold');
   state.served += 1;
   state.slowTimer = 0;
   if (!wantsMore) state.queue = state.queue.filter(c => c.id !== customer.id);
+  if (customer.type === 'officer') scene.officerVerdict(customer.slot, perfect);
   scene.servePita(customer.slot, wantsMore); // pita flies to the customer before the state drops it
   state.pita = null;
   // Only a successful serving creates the next random recipe. Arrivals never alter it.
@@ -235,7 +250,8 @@ function serveCustomer(customer) {
     scene.supplyTray(supply.index, customer.slot);
     message(`הנגד פתח את המחסן: מגש ה${trayName(supply.index)} מלא!`, 2600);
   } else if (wantsMore) message('הלוחם נרגע קצת, אבל הוא רוצה עוד פיתה!', 2400);
-  else message(`הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
+  else if (customer.type === 'officer') message(perfect ? 'פיתה לפי התקן! ההגשה הבאה שווה ניקוד כפול.' : 'הקצין לקח את הפיתה, אבל היה בה רכיב מיותר. אין ניקוד כפול.', 2600);
+  else message(`${doubled ? 'ניקוד כפול! ' : ''}הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
   if (level > levelBefore) { showFlash(`רמה ${level}!`, 1600); }
   refreshUi();
 }
@@ -281,6 +297,7 @@ function quit() {
   scene.showcase();
   state.gameOver = true;
   showGameHud(false);
+  $('practice-bar').classList.add('hidden');
   highScores = loadHighScores();
   renderHighScores(highScores.scores, highScores.storageAvailable);
   showLayer('start-screen');
@@ -298,6 +315,7 @@ function beginJailSequence(offender) {
   state.cat = null;
   scene.hideCat();
   showGameHud(false);
+  $('practice-bar').classList.add('hidden');
   $('jail-title').textContent = offender.type === 'commander' ? 'המפקד אמר את דברו!' : 'משטרה צבאית!';
   $('jail-caption').textContent = `${offender.label} איבד סבלנות. המשטרה הצבאית באה לעצור אתכם.`;
   scene.setCustomers(state.queue, offender.id);
@@ -305,6 +323,7 @@ function beginJailSequence(offender) {
   showLayer('jail-screen');
 }
 function finishJail() {
+  if (state.practice) { state.phase = 'practice'; showLayer('practice-screen'); return; } // practice scores are not saved
   state.phase = 'name';
   $('final-score').textContent = state.score;
   $('player-name').value = '';
@@ -353,6 +372,9 @@ function update(dt) {
     }
     handleCatEvents(catStep(state, dt));
     handlePounds(poundStep(state, dt));
+    const inspection = inspectStep(state, dt);
+    if (inspection === 'start') message('הקצין בביקורת! רכיב מיותר עולה 10, אבל כולם מתאפקים וכועסים לאט יותר.', 3200);
+    if (inspection === 'end') { message('הביקורת הסתיימה.', 1600); refreshUi(); }
     if (spawnStep(state, dt)) refreshUi();
     const offender = customerAngerStep(state, dt);
     if (offender) beginJailSequence(offender);
@@ -372,6 +394,41 @@ function frame(t) {
   if (state.phase !== 'paused') scene.render(dt); // the stage freezes together with the game
   requestAnimationFrame(frame);
 }
+// ---- Practice mode: start at any level and call any soldier or cat ----
+const PRACTICE_SCORE = 200, PRACTICE_LEVELS = 12; // enough points to try the tape and the radio
+function setPracticeLevel(level) {
+  const next = Math.min(PRACTICE_LEVELS, Math.max(1, level));
+  state.served = servedForLevel(next);
+  message(`עברתם לרמה ${next}.`, 1400);
+  refreshUi();
+}
+function callSoldier(type, double) {
+  if (state.radioAwayTimer > 0) { message('החיילים במסדר. חכו שיחזרו.'); return; }
+  if (state.queue.length >= GAME_CONFIG.maxQueue) { // make room: whoever has waited longest goes
+    scene.dismiss(state.queue.shift().id);
+  }
+  spawnCustomer(state, { type, double });
+  refreshUi();
+}
+function callCat(kind) {
+  state.cat = null; // a called cat takes the place of the one already there
+  scene.hideCat();
+  state.nextCat = kind;
+  state.catTimer = 0;
+}
+function bindPractice() {
+  $('practice-levels').innerHTML = Array.from({ length: PRACTICE_LEVELS }, (_, i) => `<button class="button button-primary" type="button" data-level="${i + 1}">${i + 1}</button>`).join('');
+  $('practice-levels').addEventListener('click', e => { const b = e.target.closest('[data-level]'); if (b) startGame({ level: +b.dataset.level }); });
+  $('practice-open').addEventListener('click', () => showLayer('practice-screen'));
+  $('practice-back').addEventListener('click', quit);
+  $('practice-bar').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b || state.phase !== 'game' || !state.practice) return;
+    if (b.dataset.step) setPracticeLevel(levelForServed(state.served) + +b.dataset.step);
+    else if (b.dataset.call) callSoldier(b.dataset.call, b.dataset.call === 'combat' ? Boolean(b.dataset.double) : undefined);
+    else if (b.dataset.cat) callCat(b.dataset.cat);
+  });
+}
 function bind() {
   $('start-button').addEventListener('click', onStartClick);
   $('help-button').addEventListener('click', () => openHelp('start'));
@@ -383,8 +440,9 @@ function bind() {
   document.addEventListener('pointerdown', unlockAudio);
   $('quit-button').addEventListener('click', quit);
   $('save-score-button').addEventListener('click', saveScore);
-  $('play-again-button').addEventListener('click', startGame);
+  $('play-again-button').addEventListener('click', () => startGame());
   $('menu-button').addEventListener('click', quit);
+  bindPractice();
   $('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') saveScore(); });
   document.addEventListener('keydown', e => {
     if (e.key.toLowerCase() === 'p' && !e.repeat) { state.phase === 'game' ? usePause() : resume(); }

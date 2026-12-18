@@ -26,6 +26,18 @@
         <button id="ambience-button" class="button button-ghost ambience-button is-active" type="button" aria-pressed="true" aria-label="השתקת מוזיקת רקע" title="מוזיקת רקע: הפעלה / השתקה"><span class="note-icon" aria-hidden="true">♪</span></button>
       </div>
     </header>
+    <div id="practice-bar" class="practice-bar hidden" role="toolbar" aria-label="מצב אימון">
+      <span>רמה</span><button type="button" data-step="-1" aria-label="רמה אחת פחות">−</button><button type="button" data-step="1" aria-label="רמה אחת יותר">+</button>
+      <span>זימון</span>
+      <button type="button" data-call="regular">חייל</button>
+      <button type="button" data-call="combat">לוחם</button>
+      <button type="button" data-call="combat" data-double="1">לוחם <bdi>×2</bdi></button>
+      <button type="button" data-call="staff">נגד</button>
+      <button type="button" data-call="officer">קצין</button>
+      <button type="button" data-call="commander">מפקד</button>
+      <button type="button" data-cat="regular">חתול</button>
+      <button type="button" data-cat="big">חתול שחור</button>
+    </div>
     <div id="stage-wrap">
       <canvas id="game-stage" role="application" aria-label="דוכן הפיתות: חיילים ממתינים, מגשי אוכל, תורן מטבח וציוד"></canvas>
 
@@ -36,6 +48,7 @@
           <div class="hebrew-title" dir="rtl">העם צועד על קיבתו</div>
           <p class="subtitle">פיתה אחת. ארבעה מגשים. בסיס שלם שמחכה.</p>
           <button id="start-button" class="button button-primary large">התחלת משחק</button>
+          <button id="practice-open" class="button button-olive help-open">מצב אימון: בחירת רמה</button>
           <button id="help-button" class="button button-light help-open">איך משחקים?</button>
           <div class="controls-note">הרימו פיתה • השלימו את המתכון • הגישו לחייל • P: השהיה</div>
         </div>
@@ -77,7 +90,7 @@
           </ul>
 
           <h3 class="help-heading">כדאי לדעת</h3>
-          <p class="help-tip">• <b>דרגות:</b> ככל שהדרגה גבוהה יותר החייל פחות סבלני. מהסבלני ביותר לפחות סבלני: חייל, לוחם, נגד, קצין, ומפקד הבסיס כועס הכי מהר.<br>• <b>הלוחם:</b> מרמה 3 הוא רוצה <b>שתי פיתות</b> (סימן ×2). אחרי הראשונה הוא נרגע קצת, והשנייה שווה <b>+15</b>. כשהוא כמעט מתפוצץ הוא דופק על הדלפק ואוכל נשפך מהמגשים, אבל זה גם מבריח חתולים.<br>• <b>הנגד:</b> הוא אחראי על המחסן. הגישו לו, והוא ימלא עד הסוף את המגש הכי ריק. אבל כל עוד הוא מחכה הוא מאכיל את החתולים, והם מגיעים מהר יותר.<br>• <b>רמות:</b> ככל שמגישים יותר, הרמה עולה: יותר חיילים, מנות גדולות יותר וחתולים תכופים יותר. אם אתם איטיים, חייל נוסף מצטרף.<br>• <b>השהיה:</b> מקש <b>P</b> או <b>Esc</b>.</p>
+          <p class="help-tip">• <b>דרגות:</b> ככל שהדרגה גבוהה יותר החייל פחות סבלני. מהסבלני ביותר לפחות סבלני: חייל, לוחם, נגד, קצין, ומפקד הבסיס כועס הכי מהר.<br>• <b>הלוחם:</b> מרמה 3 הוא רוצה לפעמים <b>שתי פיתות</b> (סימן ×2), ויותר ככל שהרמה עולה. אחרי הראשונה הוא נרגע קצת, והשנייה שווה <b>+15</b>. כשהוא כמעט מתפוצץ הוא דופק על הדלפק ואוכל נשפך מהמגשים, אבל זה גם מבריח חתולים.<br>• <b>הקצין:</b> מרמה 5. כשהוא מגיע יש ביקורת של 8 שניות (לוח הרישום והפס הכחול): רכיב מיותר עולה <b>10 נקודות</b> במקום 5, אבל כולם מתאפקים וכועסים לאט יותר. הגישו לו פיתה בלי אף רכיב מיותר, וההגשה הבאה תהיה שווה <b>ניקוד כפול</b>.<br>• <b>הנגד:</b> הוא אחראי על המחסן. הגישו לו, והוא ימלא עד הסוף את המגש הכי ריק. אבל כל עוד הוא מחכה הוא מאכיל את החתולים, והם מגיעים מהר יותר.<br>• <b>רמות:</b> ככל שמגישים יותר, הרמה עולה: יותר חיילים, מנות גדולות יותר וחתולים תכופים יותר. אם אתם איטיים, חייל נוסף מצטרף.<br>• <b>השהיה:</b> מקש <b>P</b> או <b>Esc</b>.</p>
           <button id="help-close-button" class="button button-primary large">הבנתי, מתחילים!</button>
         </div>
       </section>
@@ -90,6 +103,17 @@
           <button id="pause-help-button" class="button button-light large">הוראות</button>
           <button id="quit-button" class="button button-light large">חזרה לתפריט</button>
           <div class="controls-note">לחצו P כדי להמשיך</div>
+        </div>
+      </section>
+
+      <section id="practice-screen" class="screen hidden">
+        <div class="modal-card panel practice-card">
+          <div class="eyebrow">מטווח הפיתות</div>
+          <h2>מצב אימון</h2>
+          <p>בחרו רמה והתחילו לשחק ממנה. במשחק אפשר לזמן כל חייל וכל חתול. הניקוד באימון לא נשמר.</p>
+          <div id="practice-levels" class="practice-levels" role="group" aria-label="בחירת רמה"></div>
+          <label class="practice-check"><input id="practice-no-lose" type="checkbox" checked /> אי אפשר להפסיד</label>
+          <button id="practice-back" class="button button-light large">חזרה לתפריט</button>
         </div>
       </section>
 

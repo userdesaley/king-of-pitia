@@ -18,7 +18,7 @@ export function catStep(state, dt) {
   const level = levelForServed(state.served);
 
   if (!state.cat) {
-    if (level < GAME_CONFIG.catMinLevel) return events;
+    if (level < GAME_CONFIG.catMinLevel && !state.nextCat) return events;
     const fed = state.radioAwayTimer <= 0 && state.queue.some((customer) => customer.type === 'staff'); // the NCO slips food to the cats
     state.catTimer -= dt * (fed ? GAME_CONFIG.ncoCatSpeed : 1);
     if (state.catTimer > 0) return events;
@@ -27,7 +27,8 @@ export function catStep(state, dt) {
     const bigChance = level >= GAME_CONFIG.bigCatMinLevel
       ? Math.min(GAME_CONFIG.bigCatChanceMax, GAME_CONFIG.bigCatChance + (level - GAME_CONFIG.bigCatMinLevel) * GAME_CONFIG.bigCatChanceStep)
       : 0;
-    const kind = Math.random() < bigChance ? 'big' : 'regular';
+    const kind = state.nextCat ?? (Math.random() < bigChance ? 'big' : 'regular'); // nextCat: called from practice mode
+    state.nextCat = null;
     const trayIndex = pick(options);
     state.cat = { kind, tray: trayIndex, eatTimer: catEatSeconds(level), moveTimer: 0, warnTotal: 0, warnTimer: 0, bites: 0, lingerTimer: 0 };
     if (kind === 'big') {

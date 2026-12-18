@@ -1,7 +1,7 @@
 import { GAME_CONFIG } from '../config.js';
 
 // remainingCounts is the recipe still to add; stockUnits is the physical tray stock (0-10).
-export function addIngredient(state, ingredientId) {
+export function addIngredient(state, ingredientId, penalty = GAME_CONFIG.extraPenalty) {
   if (!state.pita) return { ok:false, reason:'קודם מרימים פיתה מהערימה.' };
   const tray = state.trays.find(t => t.id === ingredientId);
   if (!tray) return { ok:false, reason:'המגש אינו זמין.' };
@@ -14,7 +14,7 @@ export function addIngredient(state, ingredientId) {
     return { ok:true, extra:false, points:GAME_CONFIG.itemPoints, remaining:state.remainingCounts[ingredientId] };
   }
   // Not needed: it still lands in the pita, but costs points.
-  return { ok:true, extra:true, points:-GAME_CONFIG.extraPenalty, remaining:0 };
+  return { ok:true, extra:true, points:-penalty, remaining:0 };
 }
 export function refillTray(state, ingredientId) {
   const tray=state.trays.find(t=>t.id===ingredientId);

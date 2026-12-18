@@ -1,13 +1,13 @@
 // Rule tests. Run with: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GAME_CONFIG, INGREDIENTS, levelForServed, levelParams } from '../src/config.js';
+import { GAME_CONFIG, INGREDIENTS, doubleOrderChance, levelForServed, levelParams, servedForLevel } from '../src/config.js';
 import { createGameState } from '../src/game/state.js';
 import { generateOrder } from '../src/game/orders.js';
 import { addIngredient, refillTray } from '../src/game/trays.js';
 import { createCustomer, customerAngerStep, spawnCustomer, spawnStep } from '../src/game/customers.js';
 import { catStep, scareCat } from '../src/game/cat.js';
-import { ncoRefill, poundStep, servePoints, takePita } from '../src/game/abilities.js';
+import { inspectStep, inspector, ncoRefill, poundStep, scoreServing, servePoints, takePita } from '../src/game/abilities.js';
 import { isTapeReady, useRadio, useTape } from '../src/game/tape.js';
 import { sanitizeName } from '../src/game/scoring.js';
 
@@ -167,10 +167,38 @@ test('cats come sooner while an NCO waits', () => {
   assert.ok(wait('staff') < wait('regular') * .75);
 });
 
-const fighterAt = (level) => { for (;;) { const c = createCustomer(level); if (c.type === 'combat') return c; } };
+const fighterAt = (level, double = true) => createCustomer(level, { type: 'combat', double });
 
-test('the fighter orders two pitas from level 3, others always one', () => {
-  assert.equal(fighterAt(2).pitasLeft, 1);
+test('double orders are rare at first and grow with the level', () => {
+  const share = (level) => { let n = 0; for (let i = 0; i < 4000; i += 1) n += createCustomer(level, { type: 'combat' }).doubleOrder; return n / 4000; };
+  assert.equal(share(2), 0);
+  for (const [level, expected] of [[3, .1], [6, .4], [10, .8], [20, .8]]) { assert.ok(Math.abs(doubleOrderChance(level) - expected) < 1e-9); assert.ok(Math.abs(share(level) - expected) < .05); }
+});
+
+test('practice mode finds the right starting point for every level', () => {
+  for (let level = 1; level <= 12; level += 1) { assert.equal(levelForServed(servedForLevel(level)), level); if (level > 1) assert.equal(levelForServed(servedForLevel(level) - 1), level - 1); }
+});
+
+test('the inspection is short and slows everyone down', () => {
+  const state = createGameState(), officer = createCustomer(5, { type: 'officer' }), soldier = createCustomer(5, { type: 'regular' });
+  state.queue.push(officer, soldier);
+  customerAngerStep(state, 1);
+  const slow = soldier.anger;
+  assert.equal(inspectStep(state, .1), 'start');
+  let t = .1; while (inspectStep(state, .1) !== 'end') t += .1;
+  assert.ok(t < 9);
+  assert.equal(inspector(state), null);
+  soldier.anger = 0; customerAngerStep(state, 1);
+  assert.ok(Math.abs(soldier.anger - slow * 2) < 1e-9);
+});
+
+test('practice mode can switch losing off', () => {
+  const state = createGameState(); spawnCustomer(state); state.noLose = true;
+  assert.equal(customerAngerStep(state, 1000), null);
+  assert.equal(state.queue[0].anger, 99);
+});
+
+test('a double order is two pitas, everyone else wants one', () => {
   const fighter = fighterAt(3);
   fighter.anger = 50;
   assert.equal(servePoints(fighter), 5);
@@ -197,6 +225,34 @@ test('a nearly furious fighter spills food and scares the cat', () => {
   state.trays.forEach((t) => { t.stockUnits = .5; });
   wait(10);
   assert.ok(state.trays.every((t) => t.stockUnits >= 0));
+});
+
+test('mistakes cost 10 only while the officer is at the counter', () => {
+  const state = withPita({ falafel: 0 }), officer = { type: 'officer', arrivesAt: 2, inspectLeft: 8 };
+  assert.equal(inspector(state), null);
+  state.queue.push(officer);
+  assert.equal(inspector(state), null); // still walking in
+  state.elapsed = 2;
+  assert.equal(inspector(state), officer);
+  assert.equal(addIngredient(state, 'falafel', GAME_CONFIG.officerPenalty).points, -10);
+  assert.equal(addIngredient(state, 'falafel').points, -5);
+  state.radioAwayTimer = 5;
+  assert.equal(inspector(state), null);
+});
+
+test('a perfect pita for the officer doubles exactly one serving', () => {
+  const state = withPita(), officer = { type: 'officer', pitasLeft: 1 }, soldier = { type: 'regular', pitasLeft: 1 }, fighter = { type: 'combat', doubleOrder: true, pitasLeft: 1 };
+  state.activeOrder = { falafel: 1, fries: 0, salad: 0, hummus: 0 };
+  state.pita.falafel = 1;
+  assert.deepEqual(scoreServing(state, soldier), { points: 5, doubled: false, perfect: true });
+  assert.equal(state.doubleNext, false);
+  assert.equal(scoreServing(state, officer).points, 5);
+  assert.equal(state.doubleNext, true);
+  assert.equal(scoreServing(state, fighter).points, 30);
+  assert.equal(scoreServing(state, soldier).points, 5);
+  state.pita.hummus = 1; // a wrong ingredient
+  assert.equal(scoreServing(state, officer).points, 5);
+  assert.equal(state.doubleNext, false);
 });
 
 test('player names keep Hebrew and drop markup', () => {
