@@ -3,8 +3,9 @@ import { crier, inspector, isCrying } from './abilities.js';
 
 let nextCustomerId = 1;
 
-export function chooseRank(level) {
-  const allowed = GAME_CONFIG.rankSpawnWeights.filter((entry) => level >= entry.minLevel);
+export function chooseRank(level, queue = []) {
+  const commanderHere = queue.some((customer) => customer.type === 'commander'); // never two at once
+  const allowed = GAME_CONFIG.rankSpawnWeights.filter((entry) => level >= entry.minLevel && !(commanderHere && entry.type === 'commander'));
   const total = allowed.reduce((sum, entry) => sum + entry.weight, 0);
   let value = Math.random() * total;
   for (const entry of allowed) {
@@ -16,7 +17,7 @@ export function chooseRank(level) {
 
 // wanted = { type, double, crying } lets practice mode call a specific soldier.
 export function createCustomer(level, wanted = {}) {
-  const type = wanted.type ?? chooseRank(level);
+  const type = wanted.type ?? chooseRank(level, wanted.queue);
   const double = type === 'combat' && (wanted.double ?? Math.random() < doubleOrderChance(level));
   const rank = GAME_CONFIG.customerRanks[type];
   // Patience is fixed when the soldier arrives: level patience, scaled by the rank (commanders are more patient).
@@ -45,7 +46,7 @@ export function spawnCustomer(state, wanted) {
   if (state.queue.length >= GAME_CONFIG.maxQueue) return null;
   const occupied = new Set(state.queue.map((customer) => customer.slot));
   const available = [0, 1, 2, 3].filter((slot) => !occupied.has(slot));
-  const customer = createCustomer(levelForServed(state.served), wanted);
+  const customer = createCustomer(levelForServed(state.served), { queue: state.queue, ...wanted });
   customer.slot = available[Math.floor(Math.random() * available.length)];
   customer.arrivesAt = state.elapsed + GAME_CONFIG.officerWalkSeconds;
   state.queue.push(customer);
@@ -53,11 +54,13 @@ export function spawnCustomer(state, wanted) {
 }
 
 export function customerAngerStep(state, dt) {
-  if (state.gameOver || state.radioAwayTimer > 0 || state.tapePlaying) return null; // radio: away, tape: calmed
+  if (state.gameOver || state.tapePlaying) return null; // the tape calms everyone
+  const onlyCommander = state.radioAwayTimer > 0 || state.attentionTimer > 0; // the others are away, or at attention
   const speed = inspector(state) ? GAME_CONFIG.officerAngerSpeed : 1;
   const limit = state.noLose ? 99 : 100; // practice mode can switch losing off
   const crying = Boolean(crier(state));
   for (const customer of state.queue) {
+    if (onlyCommander && customer.type !== 'commander') continue;
     const upset = crying && !isCrying(customer) ? GAME_CONFIG.privateCrySpeed : 1;
     customer.anger = Math.min(limit, customer.anger + customer.angerRate * speed * upset * dt);
     if (customer.anger >= 100) return customer;

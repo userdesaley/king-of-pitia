@@ -24,6 +24,7 @@ export function useRadio(state) {
   if (state.radioAwayTimer > 0) return { ok: false, reason: 'החיילים כבר במסדר. המתינו שיחזרו.' };
   if (state.score < GAME_CONFIG.radioMinScore) return { ok: false, reason: `צריך לפחות ${GAME_CONFIG.radioMinScore} נקודות כדי להשתמש במכשיר הקשר.` };
   if (!state.queue.length) return { ok: false, reason: 'אין חיילים בדוכן כרגע, אין צורך בהקפצה.' };
+  if (state.queue.every((customer) => customer.type === 'commander')) return { ok: false, reason: 'על המפקד לא צועקים בקשר! רק פיתה או הטייפ יעזרו.' };
   state.score -= GAME_CONFIG.radioCost;
   state.radioAwayTimer = GAME_CONFIG.radioAwaySeconds;
   const list = GAME_CONFIG.radioAnnouncements;

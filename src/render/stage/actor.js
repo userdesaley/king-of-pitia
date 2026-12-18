@@ -93,8 +93,8 @@ export function createActor(kind, x, { tint = 0 } = {}) {
 // Each person walks, fidgets and dances differently.
 const GAIT = { private: [13, 9, 2], combat: [7, 20, 3], nco: [7.5, 12, 3.5], officer: [9, 5, .6], commander: [6, 12, 6], cook: [1, 0, 0], mpTall: [8, 10, 1], mpWide: [6.5, 16, 4] };
 const EAR_X = { private: 138, combat: 96, nco: 142, officer: 100, commander: 152 };
-const MOUTH = { calm: 'bored', annoyed: 'grit', furious: 'yell', happy: 'chew', dance: 'chew' };
-const ARM = { calm: 'rest', annoyed: 'rest', furious: 'fist', happy: 'pita', dance: 'fist' };
+const MOUTH = { attention: 'bored', calm: 'bored', annoyed: 'grit', furious: 'yell', happy: 'chew', dance: 'chew' };
+const ARM = { attention: 'rest', calm: 'rest', annoyed: 'rest', furious: 'fist', happy: 'pita', dance: 'fist' };
 const idleTilt = (id, t) => ({ private: Math.sin(t * 1.9) * 6, combat: Math.sin(t * .7) * 5 + 3, nco: Math.sin(t * .8) * 4, commander: Math.sin(t * .9) * 3, cook: -11 + Math.sin(t * 1.1) * 4 }[id] || 0);
 const danceMove = (id, t) => ({
   private: [Math.sin(t * 11) * 10, Math.sin(t * 11) * 3, Math.sin(t * 11) * 6],
@@ -116,7 +116,7 @@ export function setMood(s, mood, t) {
 export function animateActor(s, t, dt, env) {
   const { c, map, mood, phase } = s, id = c.id, w = c.speed, cook = id === 'cook', police = Boolean(c.mp), slam = env.slam;
   const set = (k, v, attr = 'transform') => map[k]?.forEach((e) => e.setAttribute(attr, v));
-  const glad = mood === 'happy' || mood === 'dance';
+  const glad = mood === 'happy' || mood === 'dance', stiff = mood === 'attention' ? 1 : 0; // at attention: straight, wide-eyed, not a twitch
   s.anger = lerp(s.anger, s.targetAnger, 1 - Math.exp(-dt * 6));
   s.joy = lerp(s.joy, glad ? 1 : 0, 1 - Math.exp(-dt * 7));
   const a = s.anger / 100, joy = s.joy, rage = clamp((a - .65) / .35);
@@ -127,9 +127,9 @@ export function animateActor(s, t, dt, env) {
   const moving = s.out > 0 ? q : 0, hurry = s.walkSeconds < 1.3 ? 1.7 : 1, gait = GAIT[id], dancing = mood === 'dance' ? q : 0, dance = danceMove(id, t);
   const wx = s.out * (OFF_STAGE_X - s.x), step = Math.abs(Math.sin(t * hurry * gait[0])) * gait[1] * moving;
   const roll = Math.sin(t * hurry * gait[0]) * gait[2] * moving + dance[1] * dancing, dx = dance[0] * dancing;
-  const fear = id === 'private' && !glad ? Math.sin(t * 38) * 1.4 * q : 0;
-  const shake = rage * Math.sin(t * 46 + phase) * 3.5 * q + fear, hop = joy * Math.abs(Math.sin(t * 5.5 * w + phase)) * (id === 'officer' ? 2 : 9) * q + slam * 5;
-  const breath = Math.sin(t * lerp(2, 7, rage) * w + phase) * q;
+  const fear = id === 'private' && !glad && !stiff ? Math.sin(t * 38) * 1.4 * q : 0;
+  const shake = rage * Math.sin(t * 46 + phase) * 3.5 * q * (1 - stiff) + fear, hop = stiff * 16 + joy * Math.abs(Math.sin(t * 5.5 * w + phase)) * (id === 'officer' ? 2 : 9) * q + slam * 5;
+  const breath = Math.sin(t * lerp(2, 7, rage) * w + phase) * q * (1 - stiff);
   s.root.setAttribute('transform', `translate(${s.x + wx + shake + dx} ${COUNTER_Y - step - hop}) rotate(${roll})`);
   s.hands.setAttribute('transform', `translate(${s.x + wx + dx} ${COUNTER_Y - step})`);
   const swell = id === 'commander' ? .07 : .03, since = t - s.moodAt, pop = Math.exp(-since * 5) * Math.cos(since * 18) * q;
@@ -139,9 +139,9 @@ export function animateActor(s, t, dt, env) {
 
   // Eyes and brows
   const blink = !reduced && (t + phase) % (id === 'private' ? 2.1 : 3.9) < .13 && rage < .5 ? 1 : 0;
-  const lid = Math.max(blink, lerp(c.lidCalm, 0, clamp(a * 1.5 - .1)) * (1 - joy) + joy * .62);
+  const lid = stiff ? 0 : Math.max(blink, lerp(c.lidCalm, 0, clamp(a * 1.5 - .1)) * (1 - joy) + joy * .62);
   map.lid.forEach((e, n) => e.setAttribute('transform', `translate(0 ${lid * c.eyes[n][3] * 2})`));
-  const gaze = env.look ? [clamp((env.look.x - s.x) / 260, -1, 1), clamp((env.look.y - COUNTER_Y - c.head.y) / 260, -1, 1)]
+  const gaze = stiff ? [0, -.3] : env.look ? [clamp((env.look.x - s.x) / 260, -1, 1), clamp((env.look.y - COUNTER_Y - c.head.y) / 260, -1, 1)]
     : id === 'private' ? [Math.sign(Math.sin(t * 2.3)) * .8, .2] : [Math.sin(t * .6 + phase) * .5, .5];
   map.pupil.forEach((e, n) => { e.setAttribute('transform', `translate(${gaze[0] * c.eyes[n][2] * .5 * (1 - rage)} ${gaze[1] * c.eyes[n][3] * .45 * (1 - rage)})`); e.setAttribute('r', lerp(c.pupil, c.pupil * .6, rage)); });
   map.brow.forEach((e, n) => { const d = n ? -1 : 1; e.setAttribute('transform', `translate(0 ${lerp(0, c.browDrop, a) - joy * 12 + rage * Math.sin(t * 30 + n) * 2 * q}) rotate(${d * (lerp(c.browCalm, c.browMad, a) * (1 - joy) - 8 * joy)})`); });
@@ -174,7 +174,7 @@ export function animateActor(s, t, dt, env) {
   set('a-fist', `rotate(${fistTurn} ${e} 10)`);
   set('a-pita', `rotate(${(-1 + Math.sin(t * 2.6 * w + phase) * 3) * q} ${e} 10)`);
   const tap = (mood === 'annoyed' || mood === 'dance' ? 13 : 5) * w;
-  map.finger.forEach((f, n) => f.setAttribute('transform', `rotate(${-Math.max(0, Math.sin(t * tap - n * .9)) * 13 * q} 128 0)`));
+  map.finger.forEach((f, n) => f.setAttribute('transform', `rotate(${-Math.max(0, Math.sin(t * tap - n * .9)) * 13 * q * (1 - stiff)} 128 0)`));
 
   // "Boiling" hand-drawn outline
   if (!reduced) s.root.dataset.boil = s.hands.dataset.boil = Math.floor(t * 4 + phase) % 2;

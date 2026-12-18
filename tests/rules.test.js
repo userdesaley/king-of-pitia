@@ -7,7 +7,7 @@ import { generateOrder } from '../src/game/orders.js';
 import { addIngredient, refillTray } from '../src/game/trays.js';
 import { createCustomer, customerAngerStep, spawnCustomer, spawnStep } from '../src/game/customers.js';
 import { catStep, scareCat } from '../src/game/cat.js';
-import { calmLine, crier, cryStep, inspectStep, inspector, ncoRefill, poundStep, scoreServing, servePoints, takePita } from '../src/game/abilities.js';
+import { attentionStep, calmLine, crier, cryStep, inspectStep, inspector, ncoRefill, poundStep, presentQueue, scoreServing, servePoints, takePita } from '../src/game/abilities.js';
 import { isTapeReady, useRadio, useTape } from '../src/game/tape.js';
 import { sanitizeName } from '../src/game/scoring.js';
 
@@ -222,6 +222,50 @@ test('comforting the private calms the rest of the line', () => {
   assert.deepEqual(state.queue.map((c) => c.anger), [40, 0]);
 });
 
+test('everyone but the commander freezes when he arrives, once', () => {
+  const state = createGameState(), boss = createCustomer(7, { type: 'commander' }), fighter = createCustomer(7, { type: 'combat' }), soldier = createCustomer(7, { type: 'regular', crying: true });
+  fighter.anger = 80; boss.arrivesAt = 2; state.queue.push(fighter, soldier, boss);
+  assert.equal(attentionStep(state, .1), null); // still walking in
+  state.elapsed = 2;
+  assert.equal(attentionStep(state, .1), boss);
+  assert.equal(attentionStep(state, .1), null);
+  const before = [fighter.anger, soldier.anger];
+  assert.equal(crier(state), null);
+  for (let i = 0; i < 25; i += 1) { customerAngerStep(state, .1); attentionStep(state, .1); assert.equal(poundStep(state, .1).length, 0); }
+  assert.deepEqual([fighter.anger, soldier.anger], before);
+  assert.ok(boss.anger > 0);
+  for (let i = 0; i < 10; i += 1) attentionStep(state, .1);
+  customerAngerStep(state, .1);
+  assert.ok(fighter.anger > before[0]);
+});
+
+test('the radio leaves the commander at the counter, still getting angry', () => {
+  const state = createGameState(), boss = createCustomer(7, { type: 'commander' }), soldier = createCustomer(7, { type: 'regular' });
+  state.score = 200; state.queue.push(boss);
+  assert.equal(useRadio(state).ok, false); // nobody would move
+  assert.equal(state.score, 200);
+  state.queue.push(soldier);
+  assert.equal(useRadio(state).ok, true);
+  assert.deepEqual(presentQueue(state), [boss]);
+  customerAngerStep(state, 1);
+  assert.ok(boss.anger > 0); assert.equal(soldier.anger, 0);
+});
+
+test('the commander is worth 20, doubled 40', () => {
+  const state = withPita(), boss = createCustomer(7, { type: 'commander' });
+  assert.equal(scoreServing(state, boss).points, 20);
+  state.doubleNext = true;
+  assert.equal(scoreServing(state, boss).points, 40);
+});
+
+test('commanders and officers are neither rare nor common, and never two commanders', () => {
+  const count = { commander: 0, officer: 0 }, n = 20000;
+  for (let i = 0; i < n; i += 1) { const { type } = createCustomer(8); if (type in count) count[type] += 1; }
+  assert.ok(Math.abs(count.commander / n - 1 / 14) < .01); assert.ok(Math.abs(count.officer / n - 1 / 8.7) < .012);
+  const state = createGameState(); state.served = 100; state.queue.push({ type: 'commander', slot: 0 });
+  for (let i = 0; i < 500; i += 1) { spawnCustomer(state); assert.notEqual(state.queue.pop().type, 'commander'); }
+});
+
 test('practice mode can switch losing off', () => {
   const state = createGameState(); spawnCustomer(state); state.noLose = true;
   assert.equal(customerAngerStep(state, 1000), null);
@@ -236,7 +280,7 @@ test('a double order is two pitas, everyone else wants one', () => {
   assert.equal(fighter.anger, 20);
   assert.equal(servePoints(fighter), 15);
   assert.equal(takePita(fighter), false);
-  for (let i = 0; i < 300; i += 1) { const c = createCustomer(9); if (c.type !== 'combat') { assert.equal(servePoints(c), 5); assert.equal(takePita(c), false); } }
+  for (let i = 0; i < 300; i += 1) { const c = createCustomer(9); if (c.type !== 'combat') { assert.equal(servePoints(c), c.type === 'commander' ? 20 : 5); assert.equal(takePita(c), false); } }
 });
 
 test('a nearly furious fighter spills food and scares the cat', () => {

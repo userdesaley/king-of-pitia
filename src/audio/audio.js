@@ -394,6 +394,11 @@ export function playFx(name) {
   if (name === 'cry') {
     [620, 560, 640, 540, 470].forEach((f, i) => tone(f, .2, 'triangle', .05, i * .17));
   }
+  if (name === 'attention') { // a whistle and the stamp of boots
+    tone(1500, .12, 'square', .03);
+    tone(1900, .22, 'square', .03, .13);
+    tone(60, .16, 'square', .1, .42);
+  }
   if (name === 'refill') {
     tone(330, .08, 'triangle', .035);
     tone(440, .12, 'triangle', .03, .09);

@@ -53,6 +53,10 @@ export const GAME_CONFIG = {
   privateCryAnger: 76,     // his face is furious from here on
   privateCrySpeed: 1.5,    // for everyone who isn't crying; several criers don't add up
   privateRelief: 10,       // serving a crying private calms everyone else by this much
+  // The base commander: everyone else stands at attention when he arrives, and the radio doesn't move him.
+  commanderAttentionSeconds: 3,
+  commanderBonus: 20,
+  commanderRelief: 30,     // serving him calms everyone else by this much
   ncoCatSpeed: 1.5,        // while an NCO waits he feeds the cats, so the next one comes sooner
   angerLevelStep: .025,    // additional anger speed per level, on top of level patience
   catFirstDelay: 14,       // seconds (counted while level >= catMinLevel) before the first cat
@@ -78,8 +82,8 @@ export const GAME_CONFIG = {
   },
   rankSpawnWeights: [
     { type: 'regular', weight: 55, minLevel: 1 }, { type: 'combat', weight: 25, minLevel: 1 },
-    { type: 'staff', weight: 12, minLevel: 3 }, { type: 'officer', weight: 7, minLevel: 5 },
-    { type: 'commander', weight: 1, minLevel: 7 },
+    { type: 'staff', weight: 12, minLevel: 3 }, { type: 'officer', weight: 13, minLevel: 5 },
+    { type: 'commander', weight: 8, minLevel: 7 },
   ],
 };
 

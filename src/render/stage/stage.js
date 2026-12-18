@@ -131,8 +131,15 @@ export function createGameScene(canvas, onAction) {
   const officerAt = (slot) => [...actors.values()].find((s) => s.kind === 'officer' && s.slot === slot && !s.served);
   function officerReport(slot) {
     const s = officerAt(slot); if (!s) return;
-    s.boardAt = T; write(s.say, 'נרשם בדוח!'); s.bubbleAt = T; s.bubbleUntil = Math.max(s.bubbleUntil, T + 2.4);
+    s.boardAt = T; speak(slot, 'נרשם בדוח!');
   }
+  // Says something right now, whatever his mood.
+  function speak(slot, text, seconds = 2.4) {
+    const s = [...actors.values()].find((a) => a.slot === slot && !a.served && a.goal === 0); if (!s) return;
+    write(s.say, text); s.bubbleAt = T; s.bubbleUntil = Math.max(s.bubbleUntil, T + seconds);
+  }
+  let attentionUntil = -9;
+  function attention(slot, seconds) { attentionUntil = T + seconds; speak(slot, 'הקשב!', seconds); burst('הקשב!', SLOT_X[slot] ?? 900, 330, 1.25); }
   // What he says while eating, instead of his usual line.
   function verdict(slot, text) { const s = [...actors.values()].find((a) => a.slot === slot && !a.served && a.goal === 0); if (s) s.verdict = text; }
   let upsetIds = new Set();
@@ -168,10 +175,11 @@ export function createGameScene(canvas, onAction) {
     let mood = moodForAnger(s.targetAnger);
     if (s.served) mood = T >= s.servedAt ? 'happy' : s.mood || 'calm';
     else if (gear.tapePlaying && s.out === 0) mood = 'dance';
+    else if (T < attentionUntil && s.out === 0 && s.kind !== 'commander') mood = 'attention';
     else if (s.snackAt !== undefined && T >= s.snackAt && T < s.snackAt + 1.5) mood = 'happy'; // the first of two pitas
     if (s.served) { s.targetAnger = 0; if (T > s.servedAt + 1.15 && s.goal === 0) leave(s, 2); }
     const arrived = s.out === 0 && !s.greeted;
-    if (setMood(s, mood, T) || arrived) { s.greeted ||= s.out === 0; write(s.say, mood === 'dance' ? DANCE[s.kind] : mood === 'happy' && !s.served ? 'עוד אחת, אחי!' : mood === 'happy' && s.verdict ? s.verdict : LINES[s.kind][mood]); s.bubbleAt = T; s.bubbleUntil = T + (mood === 'furious' ? 60 : 3.4); }
+    if (setMood(s, mood, T) || arrived) { s.greeted ||= s.out === 0; write(s.say, mood === 'dance' ? DANCE[s.kind] : mood === 'attention' ? 'כן, המפקד!' : mood === 'happy' && !s.served ? 'עוד אחת, אחי!' : mood === 'happy' && s.verdict ? s.verdict : LINES[s.kind][mood]); s.bubbleAt = T; s.bubbleUntil = T + (mood === 'furious' ? 60 : 3.4); }
     animateActor(s, T, dt, env);
     if (s.out === 1 && s.goal === 1) { if (s.served || s.dismissed) removeActor(s); else { show(s.meter, false); show(s.bubble, false); if (s.more) show(s.more, false); if (s.board) show(s.board, false); show(s.drop, false); } return; }
     const still = s.out === 0, a = clamp(s.anger / 100), h = 130 * a;
@@ -185,7 +193,7 @@ export function createGameScene(canvas, onAction) {
       s.board.setAttribute('transform', `translate(${s.x + 157} ${METER_Y.officer + 186}) rotate(${6 + Math.sin(T * 2) * 3 * q + Math.sin(T * 40) * 14 * jolt}) scale(${1 + jolt * .5})`);
     }
     s.meterFill.setAttribute('y', 130 - h); s.meterFill.setAttribute('height', h);
-    color(s.meterFill, gear.tapePlaying ? '#4aa3d9' : a < .5 ? mix([76, 160, 30], [222, 160, 30], a * 2) : mix([222, 160, 30], [200, 30, 20], a * 2 - 1));
+    color(s.meterFill, gear.tapePlaying || mood === 'attention' ? '#4aa3d9' : a < .5 ? mix([76, 160, 30], [222, 160, 30], a * 2) : mix([222, 160, 30], [200, 30, 20], a * 2 - 1));
     show(s.bubble, still && T < s.bubbleUntil && arrest < 0);
     const age = T - s.bubbleAt, oy = (BUBBLE_Y[s.kind] || 16) + 112, grow = clamp(1 - Math.exp(-age * 12) + Math.exp(-age * 5) * Math.cos(age * 18) * .15 * q, .01, 1.2);
     s.bubble.setAttribute('transform', `translate(${s.x} ${oy}) scale(${grow}) rotate(${clamp((a - .65) / .35) * Math.sin(T * 30) * 1.2 * q}) translate(0 ${-oy})`);
@@ -410,7 +418,7 @@ export function createGameScene(canvas, onAction) {
   function resetForNewGame() {
     [...actors.values()].forEach(removeActor);
     flights.splice(0).forEach((f) => f.g.remove()); pops.splice(0).forEach((p) => p.g.remove());
-    dropPita(); hideCat(); setCatThreat(0, false); setDouble(false); setWorker(false); arrest = -1; guide = false; spat.at = -9; spat.to = null; poundAt = -9; radioBuzz.at = -9; kitchen.tossAt = -9;
+    dropPita(); hideCat(); setCatThreat(0, false); setDouble(false); setWorker(false); arrest = -1; guide = false; spat.at = -9; spat.to = null; poundAt = -9; attentionUntil = -9; upsetIds = new Set(); radioBuzz.at = -9; kitchen.tossAt = -9;
     Object.assign(gear, { tapePlaying: false, radioAway: false }); trays.forEach((t) => { t.holdUntil = 0; t.level = t.target = 100; });
   }
   // A quiet line-up behind the start menu.
@@ -418,7 +426,7 @@ export function createGameScene(canvas, onAction) {
 
   return {
     stage: svg, painter, render, setCustomers, setTrayData, setGearState, setPita, setWorker, setGuide: (on) => { guide = on; }, servePita, animateWorker, supplyTray, resetForNewGame, showcase,
-    catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, poundCounter, officerReport, verdict, setCrying, relief, dismiss, setDouble, hideCat, spatulaSwing, startJailSequence, updateJail,
+    catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, poundCounter, officerReport, verdict, speak, attention, setCrying, relief, dismiss, setDouble, hideCat, spatulaSwing, startJailSequence, updateJail,
     popupAtTray: (i, text, kind) => popup(text, trayCenter(i) + 20, 700, { color: COLORS[kind] }),
     popupAtSlot: (slot, text, kind) => popup(text, SLOT_X[slot] ?? 900, 330, { color: COLORS[kind], size: 96 }),
     popupAtRadio: (text, kind) => { popup(text, 1860, 470, { color: COLORS[kind], size: 84 }); },

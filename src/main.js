@@ -4,7 +4,7 @@ import { generateOrder } from './game/orders.js';
 import { customerAngerStep, spawnCustomer, spawnStep } from './game/customers.js';
 import { addIngredient, refillTray } from './game/trays.js';
 import { catStep, scareCat } from './game/cat.js';
-import { calmLine, crier, cryStep, inspectStep, inspector, isCrying, ncoRefill, poundStep, scoreServing, takePita } from './game/abilities.js';
+import { attentionStep, calmLine, crier, cryStep, inspectStep, inspector, isCrying, ncoRefill, poundStep, presentQueue, scoreServing, takePita } from './game/abilities.js';
 import { isRadioReady, isTapeReady, tapeProgress, useRadio, useTape } from './game/tape.js';
 import {
   isBaseDiningAmbienceEnabled,
@@ -51,7 +51,7 @@ function onToggleAmbience() {
 function refreshUi() {
   updateHud(state);
   // While the radio call-up is active the soldiers are away from the stand (and can't be clicked).
-  scene.setCustomers(state.radioAwayTimer > 0 ? [] : state.queue, state.offenderId);
+  scene.setCustomers(presentQueue(state), state.offenderId);
   scene.setTrayData(state.trays, state.remainingCounts);
   scene.setPita(state.pita);
   scene.setCatThreat(state.cat?.kind === 'big' ? state.cat.warnTimer / state.cat.warnTotal : 0, Boolean(state.cat) && !state.catShooed);
@@ -219,9 +219,12 @@ function onRadio() {
   playRadioCall(r.announcement);
   showFlash(r.announcement.text, 2000);
   scene.popupAtRadio(`-${GAME_CONFIG.radioCost}`, 'bad');
+  const commander = state.queue.find(c => c.type === 'commander');
+  if (commander) scene.speak(commander.slot, 'עליי לא צועקים!', 4);
   const hadCat = scareCat(state).ok;
   if (hadCat) { scene.catFlee(false); playCatSound('hiss'); }
-  message('החיילים נעלמו למסדר ויחזרו בעוד 5 שניות. מדי העצבנות לא אופסו. ירדו 60 נקודות.' + (hadCat ? ' גם החתול ברח מהרעש.' : ''));
+  if (commander) message('כולם רצו למסדר, חוץ מהמפקד! הוא ממשיך לחכות ולהתעצבן.', 3600);
+  else message('החיילים נעלמו למסדר ויחזרו בעוד 5 שניות. מדי העצבנות לא אופסו. ירדו 60 נקודות.' + (hadCat ? ' גם החתול ברח מהרעש.' : ''));
   refreshUi();
 }
 
@@ -240,9 +243,9 @@ function serveCustomer(customer) {
   state.slowTimer = 0;
   if (!wantsMore) state.queue = state.queue.filter(c => c.id !== customer.id);
   if (customer.type === 'officer') scene.verdict(customer.slot, perfect ? 'עומד בתקן!' : 'ככה לא מגישים');
-  if (wasCrying) {
-    calmLine(state);
-    scene.verdict(customer.slot, 'אמא תשמע על זה!');
+  if (wasCrying || customer.type === 'commander') {
+    calmLine(state, wasCrying ? GAME_CONFIG.privateRelief : GAME_CONFIG.commanderRelief);
+    if (wasCrying) scene.verdict(customer.slot, 'אמא תשמע על זה!');
     scene.relief(state.queue.map(c => c.slot));
   }
   scene.servePita(customer.slot, wantsMore); // pita flies to the customer before the state drops it
@@ -257,6 +260,7 @@ function serveCustomer(customer) {
     scene.supplyTray(supply.index, customer.slot);
     message(`הנגד פתח את המחסן: מגש ה${trayName(supply.index)} מלא!`, 2600);
   } else if (wantsMore) message('הלוחם נרגע קצת, אבל הוא רוצה עוד פיתה!', 2400);
+  else if (customer.type === 'commander') message(`המפקד מרוצה! נוספו ${earned} נקודות${state.queue.length ? ' וכל התור נרגע' : ''}.`, 2800);
   else if (wasCrying) message(state.queue.length ? 'החייל הפסיק לבכות, וכולם נרגעו קצת.' : 'החייל הפסיק לבכות.', 2400);
   else if (customer.type === 'officer') message(perfect ? 'פיתה לפי התקן! ההגשה הבאה שווה ניקוד כפול.' : 'הקצין לקח את הפיתה, אבל היה בה רכיב מיותר. אין ניקוד כפול.', 2600);
   else message(`${doubled ? 'ניקוד כפול! ' : ''}הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
@@ -326,7 +330,7 @@ function beginJailSequence(offender) {
   $('practice-bar').classList.add('hidden');
   $('jail-title').textContent = offender.type === 'commander' ? 'המפקד אמר את דברו!' : 'משטרה צבאית!';
   $('jail-caption').textContent = `${offender.label} איבד סבלנות. המשטרה הצבאית באה לעצור אתכם.`;
-  scene.setCustomers(state.queue, offender.id);
+  scene.setCustomers(presentQueue(state), offender.id);
   scene.startJailSequence();
   showLayer('jail-screen');
 }
@@ -374,12 +378,21 @@ function update(dt) {
       // Soldiers are away: no anger, no new arrivals. They come back when the timer ends.
       state.radioAwayTimer -= dt;
       if (state.radioAwayTimer <= 0) { state.radioAwayTimer = 0; refreshUi(); message('החיילים חזרו מהמסדר.'); }
+      const commander = customerAngerStep(state, dt); // the radio doesn't work on him
+      if (commander) { beginJailSequence(commander); return; }
       renderUiTimer += dt;
       if (renderUiTimer >= .12) { renderUiTimer = 0; refreshUi(); }
       return;
     }
     handleCatEvents(catStep(state, dt));
     handlePounds(poundStep(state, dt));
+    const commander = attentionStep(state, dt);
+    if (commander) {
+      playFx('attention');
+      scene.attention(commander.slot, GAME_CONFIG.commanderAttentionSeconds);
+      message('המפקד כאן! כולם בהקשב ל־3 שניות. הגישו לו מהר, הוא הכי חסר סבלנות.', 3600);
+      refreshUi();
+    }
     if (cryStep(state)) { playFx('cry'); message('החייל פרץ בבכי וכולם מתעצבנים מהר יותר! הגישו לו פיתה.', 3000); refreshUi(); }
     const inspection = inspectStep(state, dt);
     if (inspection === 'start') message('הקצין בביקורת! רכיב מיותר עולה 10, אבל כולם מתאפקים וכועסים לאט יותר.', 3200);
@@ -413,6 +426,7 @@ function setPracticeLevel(level) {
 }
 function callSoldier(type, wanted = {}) {
   if (state.radioAwayTimer > 0) { message('החיילים במסדר. חכו שיחזרו.'); return; }
+  if (type === 'commander' && state.queue.some(c => c.type === 'commander')) { message('כבר יש מפקד בתור. אחד מספיק!'); return; }
   if (state.queue.length >= GAME_CONFIG.maxQueue) { // make room: whoever has waited longest goes
     scene.dismiss(state.queue.shift().id);
   }

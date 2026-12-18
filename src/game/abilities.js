@@ -13,13 +13,14 @@ export function takePita(customer) {
   return true;
 }
 export function servePoints(customer) {
+  if (customer.type === 'commander') return GAME_CONFIG.commanderBonus;
   return customer.doubleOrder && customer.pitasLeft === 1 ? GAME_CONFIG.fighterLastBonus : GAME_CONFIG.serveBonus;
 }
 
 // A nearly furious fighter pounds the counter: food falls from a random tray, but any cat runs away.
 export function poundStep(state, dt) {
   const events = [];
-  if (state.gameOver || state.tapePlaying || state.radioAwayTimer > 0) return events;
+  if (state.gameOver || state.tapePlaying || state.radioAwayTimer > 0 || state.attentionTimer > 0) return events;
   for (const customer of state.queue) {
     if (!customer.pounds) continue;
     if (customer.anger < GAME_CONFIG.fighterPoundAnger) { customer.poundTimer = 0; continue; }
@@ -64,7 +65,7 @@ export function isCrying(customer) {
   return Boolean(customer.cries) && customer.anger >= GAME_CONFIG.privateCryAnger;
 }
 export function crier(state) {
-  if (state.tapePlaying || state.radioAwayTimer > 0) return null;
+  if (state.tapePlaying || state.radioAwayTimer > 0 || state.attentionTimer > 0) return null;
   return state.queue.find((customer) => isCrying(customer) && state.elapsed >= (customer.arrivesAt ?? 0)) || null;
 }
 // Returns the private who has just started the crying, or null.
@@ -73,9 +74,24 @@ export function cryStep(state) {
   state.crying = Boolean(customer);
   return started ? customer : null;
 }
-// Call after the served private has left the queue.
-export function calmLine(state) {
-  for (const customer of state.queue) customer.anger = Math.max(0, customer.anger - GAME_CONFIG.privateRelief);
+// Call after the served customer has left the queue.
+export function calmLine(state, amount = GAME_CONFIG.privateRelief) {
+  for (const customer of state.queue) customer.anger = Math.max(0, customer.anger - amount);
+}
+
+// Base commander: the moment he reaches the counter everyone else stands at attention (no anger, crying or pounding).
+// Returns him once, when it begins.
+export function attentionStep(state, dt) {
+  state.attentionTimer = Math.max(0, state.attentionTimer - dt);
+  const commander = state.queue.find((customer) => customer.type === 'commander' && !customer.saluted && state.elapsed >= (customer.arrivesAt ?? 0));
+  if (!commander) return null;
+  commander.saluted = true;
+  state.attentionTimer = GAME_CONFIG.commanderAttentionSeconds;
+  return commander;
+}
+// Who is at the counter right now: during the radio call only the commander stays.
+export function presentQueue(state) {
+  return state.radioAwayTimer > 0 ? state.queue.filter((customer) => customer.type === 'commander') : state.queue;
 }
 
 // NCO: he runs the storeroom. Serving him fills the emptiest tray to the top.
