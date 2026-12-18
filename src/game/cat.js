@@ -1,8 +1,8 @@
-import { GAME_CONFIG, catDelayForLevel, catEatSeconds, levelForServed } from '../config.js';
+import { GAME_CONFIG, bigCatWarnSeconds, catDelayForLevel, catEatSeconds, levelForServed } from '../config.js';
 
-// Cat state: null | { kind, tray, eatTimer, moveTimer, lingerTimer }.
-// The regular cat eats unit by unit. From advanced levels, a large black cat may
-// arrive and empty one entire stocked tray immediately, then remain briefly so it can be shooed.
+// Cat state: null | { kind, tray, eatTimer, moveTimer, warnTimer, warnTotal, bites, lingerTimer }.
+// The regular cat eats unit by unit. From advanced levels a large black cat may come instead: it stalks a tray
+// (a visible countdown), then eats it quickly in a few big bites and leaves.
 // catStep returns events for main.js: arrive, bite, move, leave.
 
 const stockedTrays = (state, exceptIndex = -1) => state.trays
@@ -19,7 +19,8 @@ export function catStep(state, dt) {
 
   if (!state.cat) {
     if (level < GAME_CONFIG.catMinLevel) return events;
-    state.catTimer -= dt;
+    const fed = state.radioAwayTimer <= 0 && state.queue.some((customer) => customer.type === 'staff'); // the NCO slips food to the cats
+    state.catTimer -= dt * (fed ? GAME_CONFIG.ncoCatSpeed : 1);
     if (state.catTimer > 0) return events;
     const options = stockedTrays(state);
     if (!options.length) { state.catTimer = 3; return events; } // nothing to eat yet; look again soon
@@ -28,28 +29,20 @@ export function catStep(state, dt) {
       : 0;
     const kind = Math.random() < bigChance ? 'big' : 'regular';
     const trayIndex = pick(options);
-    state.cat = { kind, tray: trayIndex, eatTimer: catEatSeconds(level), moveTimer: 0, lingerTimer: GAME_CONFIG.bigCatLingerSeconds };
+    state.cat = { kind, tray: trayIndex, eatTimer: catEatSeconds(level), moveTimer: 0, warnTotal: 0, warnTimer: 0, bites: 0, lingerTimer: 0 };
     if (kind === 'big') {
-      // One dramatic visit: the black cat empties the whole tray on arrival.
-      state.trays[trayIndex].stockUnits = 0;
-      events.push({ type: 'arrive', tray: trayIndex, kind, first: !state.catSeen });
-    } else {
-      events.push({ type: 'arrive', tray: trayIndex, kind, first: !state.catSeen });
+      // The black cat only stalks the tray at first. This is the player's chance to save all of it.
+      state.cat.warnTotal = state.cat.warnTimer = bigCatWarnSeconds(level);
+      state.cat.lingerTimer = GAME_CONFIG.bigCatLingerSeconds;
+      state.cat.eatTimer = 0;
     }
+    events.push({ type: 'arrive', tray: trayIndex, kind, first: !state.catSeen });
     state.catSeen = true;
     return events;
   }
 
   const cat = state.cat;
-  if (cat.kind === 'big') {
-    cat.lingerTimer -= dt;
-    if (cat.lingerTimer <= 0) {
-      state.cat = null;
-      state.catTimer = catDelayForLevel(level);
-      events.push({ type: 'leave', kind: 'big' });
-    }
-    return events;
-  }
+  if (cat.kind === 'big') return bigCatStep(state, cat, level, dt);
   const tray = state.trays[cat.tray];
   if (tray.stockUnits <= 0) {
     // The tray is empty: wait a moment, then hop to another tray that still has food, or leave if none do.
@@ -78,11 +71,30 @@ export function catStep(state, dt) {
   return events;
 }
 
+// stalk -> big bites until the tray is empty -> a short rest -> leave
+function bigCatStep(state, cat, level, dt) {
+  const tray = state.trays[cat.tray];
+  if (cat.warnTimer > 0) { cat.warnTimer = Math.max(0, cat.warnTimer - dt); return []; }
+  if (tray.stockUnits > 0) {
+    cat.eatTimer -= dt;
+    if (cat.eatTimer > 0) return [];
+    cat.eatTimer = GAME_CONFIG.bigCatBiteSeconds;
+    cat.bites += 1;
+    tray.stockUnits = Math.max(0, tray.stockUnits - GAME_CONFIG.bigCatBiteUnits);
+    return [{ type: 'bite', tray: cat.tray, kind: 'big', first: cat.bites === 1, emptied: tray.stockUnits === 0 }];
+  }
+  cat.lingerTimer -= dt;
+  if (cat.lingerTimer > 0) return [];
+  state.cat = null;
+  state.catTimer = catDelayForLevel(level);
+  return [{ type: 'leave', kind: 'big' }];
+}
+
 // Spatula click or radio call: the cat runs away and the next visit is scheduled by the current level.
 export function scareCat(state) {
   if (!state.cat) return { ok: false };
-  const tray = state.cat.tray;
+  const { tray, kind, bites } = state.cat;
   state.cat = null;
   state.catTimer = catDelayForLevel(levelForServed(state.served));
-  return { ok: true, tray };
+  return { ok: true, tray, kind, saved: kind === 'big' && bites === 0 }; // saved: chased away before it ate anything
 }

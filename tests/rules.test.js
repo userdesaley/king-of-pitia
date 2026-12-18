@@ -7,6 +7,7 @@ import { generateOrder } from '../src/game/orders.js';
 import { addIngredient, refillTray } from '../src/game/trays.js';
 import { createCustomer, customerAngerStep, spawnCustomer, spawnStep } from '../src/game/customers.js';
 import { catStep, scareCat } from '../src/game/cat.js';
+import { ncoRefill } from '../src/game/abilities.js';
 import { isTapeReady, useRadio, useTape } from '../src/game/tape.js';
 import { sanitizeName } from '../src/game/scoring.js';
 
@@ -122,6 +123,48 @@ test('the cat waits for level 2, eats one tray and can be shooed', () => {
   assert.ok(tray.stockUnits < 10 && tray.stockUnits >= 0);
   assert.equal(scareCat(state).ok, true);
   assert.equal(scareCat(state).ok, false);
+});
+
+const blackCat = (level6 = 35) => {
+  const state = createGameState(), random = Math.random;
+  state.served = level6; state.catTimer = 0;
+  Math.random = () => .01;
+  try { assert.equal(catStep(state, .1)[0].kind, 'big'); } finally { Math.random = random; }
+  return { state, tray: state.trays[state.cat.tray] };
+};
+
+test('the black cat gives time to react before it eats', () => {
+  for (const served of [35, 47, 200, 1000]) {
+    const { state, tray } = blackCat(served);
+    for (let t = 0; t < 2.4; t += .1) catStep(state, .1);
+    assert.equal(tray.stockUnits, 10);
+    assert.equal(scareCat(state).saved, true);
+  }
+});
+
+test('a late swat saves part of the tray, no swat loses all of it', () => {
+  const late = blackCat();
+  while (late.state.cat.bites < 2) catStep(late.state, .1);
+  assert.equal(late.tray.stockUnits, 6);
+  assert.equal(scareCat(late.state).saved, false);
+  const never = blackCat();
+  for (let i = 0; i < 100 && never.state.cat; i += 1) catStep(never.state, .1);
+  assert.equal(never.tray.stockUnits, 0);
+  assert.equal(never.state.cat, null);
+});
+
+test('serving the NCO fills only the emptiest tray', () => {
+  const state = createGameState();
+  [4, 7, 1.5, 9].forEach((n, i) => { state.trays[i].stockUnits = n; });
+  assert.deepEqual(ncoRefill(state), { index: 2 });
+  assert.deepEqual(state.trays.map((t) => t.stockUnits), [4, 7, 10, 9]);
+  state.trays.forEach((t) => { t.stockUnits = 10; });
+  assert.equal(ncoRefill(state), null);
+});
+
+test('cats come sooner while an NCO waits', () => {
+  const wait = (type) => { const state = createGameState(); state.served = 10; state.catTimer = 9; state.queue.push({ type }); let t = 0; while (!state.cat) { catStep(state, .1); t += .1; } return t; };
+  assert.ok(wait('staff') < wait('regular') * .75);
 });
 
 test('player names keep Hebrew and drop markup', () => {

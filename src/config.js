@@ -24,7 +24,14 @@ export const GAME_CONFIG = {
   bigCatChance: .25,       // chance of a black-cat visit from bigCatMinLevel (rises by level)
   bigCatChanceStep: .05,
   bigCatChanceMax: .5,
-  bigCatLingerSeconds: 2.4, // time to shoo the black cat after it empties a tray
+  bigCatWarnSeconds: 3.4,  // the black cat stalks the tray this long before its first bite (at bigCatMinLevel)
+  bigCatWarnStep: .1,      // a little shorter every level
+  bigCatWarnMin: 2.6,
+  bigCatBiteSeconds: .4,   // then it eats fast, so a late swat still saves part of the tray
+  bigCatBiteUnits: 2,
+  bigCatLingerSeconds: 1.2, // it stays a moment after emptying the tray
+  bigCatSaveBonus: 5,      // points for shooing it before the first bite
+  ncoCatSpeed: 1.5,        // while an NCO waits he feeds the cats, so the next one comes sooner
   angerLevelStep: .025,    // additional anger speed per level, on top of level patience
   catFirstDelay: 14,       // seconds (counted while level >= catMinLevel) before the first cat
   catDelayBase: 38,        // seconds between cats at level 1; shrinks 4 s per level
@@ -93,6 +100,9 @@ export function catDelayForLevel(level) {
   const base = Math.max(GAME_CONFIG.catDelayMin, GAME_CONFIG.catDelayBase - GAME_CONFIG.catDelayStep * (level - 1));
   const jitter = 1 + (Math.random() * 2 - 1) * GAME_CONFIG.catDelayJitter;
   return Math.max(GAME_CONFIG.catDelayMin * .8, base * jitter);
+}
+export function bigCatWarnSeconds(level) {
+  return Math.max(GAME_CONFIG.bigCatWarnMin, GAME_CONFIG.bigCatWarnSeconds - GAME_CONFIG.bigCatWarnStep * Math.max(0, level - GAME_CONFIG.bigCatMinLevel));
 }
 export function catEatSeconds(level) {
   return Math.max(GAME_CONFIG.catEatMin, GAME_CONFIG.catEatBase - GAME_CONFIG.catEatStep * (level - 1));

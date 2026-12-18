@@ -32,12 +32,17 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class GameServer(socketserver.ThreadingTCPServer):
+    # Several connections at once: browsers open spare ones, and a single idle one must not block the game.
+    daemon_threads = True
+    allow_reuse_address = os.name != 'nt'  # on Windows this would let two servers share one port
+
+
 def main():
     handler = functools.partial(QuietHandler, directory=ROOT)
-    socketserver.TCPServer.allow_reuse_address = True
     for port in range(START_PORT, START_PORT + 20):
         try:
-            server = socketserver.TCPServer(('127.0.0.1', port), handler)
+            server = GameServer(('127.0.0.1', port), handler)
             break
         except OSError:
             continue

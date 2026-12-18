@@ -86,6 +86,13 @@ export function createGameScene(canvas, onAction) {
     kitchen.tossAt = T; trays[i].holdUntil = T + .75;
     for (let k = 0; k < 6; k += 1) fly(PIECES[i](k), { x: 290, y: 440 }, { x: trayCenter(i) + (k - 2.5) * 28, y: 770 }, { delay: .12 + k * .05, time: .65, arc: 230, spin: 200 + k * 90 });
   }
+  // A thankful NCO sends a full load from the storeroom, from his place at the counter to the tray.
+  function supplyTray(i, slot) {
+    const from = { x: SLOT_X[slot] ?? 900, y: 520 };
+    trays[i].holdUntil = T + 1.3;
+    for (let k = 0; k < 14; k += 1) fly(PIECES[i](k), from, { x: trayCenter(i) + ((k * 5) % 7 - 3) * 26, y: 765 }, { delay: .5 + k * .04, time: .6, arc: 260, spin: 180 + k * 60 });
+    burst('על חשבון המחסן!', trayCenter(i) + 20, 610, 1.1);
+  }
   function fly(markup, from, to, { delay = 0, time = .4, arc = 120, spin = 0, size = 1, sizeTo = size, done } = {}) {
     const g = svgGroup(markup); show(g, false); L.flights.append(g);
     flights.push({ g, from, to, at: T + delay, time, arc, spin, size, sizeTo, done });
@@ -202,7 +209,7 @@ export function createGameScene(canvas, onAction) {
     L.pops.append(g); pops.push({ g, x, y, at: T, time: 1.1, rise: 90 });
   }
   function burst(text, x, y, size = 1) {
-    const g = svgGroup(`${ink('M-150 -6L-120 -30L-128 -58L-84 -50L-66 -78L-34 -56L0 -84L34 -56L66 -78L84 -50L128 -58L120 -30L150 -6L122 18L128 50L84 44L62 72L32 50L0 78L-32 50L-62 72L-84 44L-128 50L-122 18Z', '#ffd83a')}<text y="14" ${TEXT} direction="rtl" font-size="44" fill="#cf2a1e">${text}</text>`);
+    const g = svgGroup(`${ink('M-150 -6L-120 -30L-128 -58L-84 -50L-66 -78L-34 -56L0 -84L34 -56L66 -78L84 -50L128 -58L120 -30L150 -6L122 18L128 50L84 44L62 72L32 50L0 78L-32 50L-62 72L-84 44L-128 50L-122 18Z', '#ffd83a')}<text y="14" ${TEXT} direction="rtl" font-size="${Math.min(44, Math.round(420 / text.length))}" fill="#cf2a1e">${text}</text>`);
     L.pops.append(g); pops.push({ g, x, y, at: T, time: 1.5, rise: 40, size, wobble: true });
   }
   const COLORS = { plus: '#a6f26b', bad: '#ff6a55', gold: '#ffd83a' };
@@ -224,9 +231,14 @@ export function createGameScene(canvas, onAction) {
   const cat = { mode: 'none', kind: 'regular', tray: 0, t: 0, x: 0, y: 0, from: null, biteAt: -9 };
   const catSpot = (i) => ({ x: TRAY_X[i] + 156, y: 748 });
   function catHop(i, from) { cat.tray = i; cat.from = from; cat.mode = 'jump'; cat.t = 0; }
-  function catArrive(i, kind = 'regular') { cat.kind = kind; const to = catSpot(i); catHop(i, { x: to.x - 260, y: 1150 }); cat.biteAt = kind === 'big' ? T + .9 : -9; if (kind === 'big') burst('הכול נגמר!', to.x, 400); }
+  function catArrive(i, kind = 'regular') { cat.kind = kind; const to = catSpot(i); catHop(i, { x: to.x - 260, y: 1150 }); cat.biteAt = -9; if (kind === 'big') burst('זהירות!', to.x, 330); }
   function catMove(i) { catHop(i, { x: cat.x, y: cat.y }); }
   function catBite() { cat.biteAt = T; }
+  function catEmptied(i) { burst('הכול נגמר!', catSpot(i).x, 400); }
+  // Countdown over the stalking black cat, and an arrow on the spatula until the player has used it once.
+  const threat = { left: 0, teach: false }, threatBar = svgGroup(`${ink('M-80 -16H80V16H-80Z', '#fffbd0')}<rect data-left x="-74" y="-10" width="148" height="20" fill="#cf2a1e"/>`), threatLeft = threatBar.querySelector('[data-left]');
+  show(threatBar, false); L.cats.append(threatBar);
+  function setCatThreat(left, teach) { threat.left = left; threat.teach = teach; }
   const spat = { at: -9, to: null };
   let fleeAt = null;
   function catFlee(shout = false) {
@@ -239,9 +251,14 @@ export function createGameScene(canvas, onAction) {
   function stepCat(dt) {
     if (fleeAt !== null && T >= fleeAt) { fleeAt = null; spat.to = { ...spat.to }; cat.mode = 'flee'; cat.t = 0; cat.from = { x: cat.x, y: cat.y }; burst('קישטה!', cat.x, 470); }
     Object.entries(catRig).forEach(([kind, r]) => show(r.g, cat.mode !== 'none' && kind === cat.kind));
+    const stalking = cat.kind === 'big' && cat.mode === 'sit' && threat.left > 0; show(threatBar, stalking);
+    if (stalking) {
+      threatBar.setAttribute('transform', `translate(${cat.x} ${430 + Math.sin(T * 9) * 3 * q})`);
+      const width = Math.round(148 * threat.left); if (+threatLeft.getAttribute('width') !== width) threatLeft.setAttribute('width', width);
+    }
     if (cat.mode === 'none') { Object.values(catRig).forEach((r) => { show(r.m.spikes[0], false); r.m.spikes[0].setAttribute('visibility', 'hidden'); r.m.bite[0].setAttribute('visibility', 'hidden'); }); return; }
     const { g, m } = catRig[cat.kind], big = cat.kind === 'big', size = big ? 1.22 : .95, at = catSpot(cat.tray); cat.t += dt;
-    let rot = 0, sx = 1, sy = 1; const chew = cat.mode === 'sit' && T >= cat.biteAt - .1 && T < cat.biteAt + (big ? 1.2 : .5);
+    let rot = 0, sx = 1, sy = 1; const chew = cat.mode === 'sit' && T >= cat.biteAt - .1 && T < cat.biteAt + .5;
     if (cat.mode === 'jump') {
       const k = clamp(cat.t / .6); cat.x = lerp(cat.from.x, at.x, k); cat.y = lerp(cat.from.y, at.y, k) - Math.sin(k * Math.PI) * 190; rot = (1 - k) * 24; sy = 1 + Math.sin(k * Math.PI) * .18; sx = 2 - sy;
       if (k === 1) { cat.mode = 'sit'; cat.t = 0; }
@@ -255,7 +272,7 @@ export function createGameScene(canvas, onAction) {
     const flee = cat.mode === 'flee', sit = cat.mode === 'sit'; show(m.spikes[0], flee); show(m.bite[0], chew);
     m.tail[0].setAttribute('transform', `rotate(${Math.sin(T * (big ? 2.2 : 3.5)) * 16 * q} 46 -20)`);
     m.jaw[0].setAttribute('transform', `translate(0 ${flee ? 12 : chew ? Math.abs(Math.sin(T * 16)) * 12 : -14})`);
-    m.head[0].setAttribute('transform', sit ? `translate(0 ${chew ? 16 + Math.sin(T * 16) * 4 * q : Math.sin(T * 2.4) * 2 * q}) rotate(${Math.sin(T * 1.7) * 5 * q} 0 -110)` : '');
+    m.head[0].setAttribute('transform', sit ? `translate(${stalking ? Math.sin(T * 34) * 2 * q : 0} ${stalking ? 10 : chew ? 16 + Math.sin(T * 16) * 4 * q : Math.sin(T * 2.4) * 2 * q}) rotate(${Math.sin(T * 1.7) * 5 * q} 0 -110)` : '');
     m.paw[1].setAttribute('transform', sit && !chew && Math.sin(T * 1.3) > .3 ? `translate(0 ${-18 - Math.sin(T * 9) * 8 * q})` : '');
     m.pupil.forEach((p) => p.setAttribute('transform', sit && !chew ? `translate(${Math.sin(T * 1.2) * 4 * q} 2)` : ''));
   }
@@ -293,8 +310,8 @@ export function createGameScene(canvas, onAction) {
   // ---------------------------------------------------------------- first-serving guide: an arrow on the next thing to click
   let guide = false;
   function stepGuide() {
-    let at = null;
-    if (guide && arrest < 0) {
+    let at = threat.teach && arrest < 0 && cat.mode === 'sit' ? [HOOK.x, HOOK.y - 6] : null; // a cat is more urgent than the recipe
+    if (!at && guide && arrest < 0) {
       const next = trays.findIndex((t) => t.required > 0), waiting = [...actors.values()].find((s) => !s.served && s.out === 0);
       if (!held.on) at = [PILE.x, 715];
       else if (next >= 0) at = trays[next].target > 0 ? [TRAY_X[next] + 168, 722] : kitchen.open ? [85 + (next % 2) * 146, 735 + Math.floor(next / 2) * 84] : [150, 400];
@@ -343,15 +360,15 @@ export function createGameScene(canvas, onAction) {
   function resetForNewGame() {
     [...actors.values()].forEach(removeActor);
     flights.splice(0).forEach((f) => f.g.remove()); pops.splice(0).forEach((p) => p.g.remove());
-    dropPita(); hideCat(); setWorker(false); arrest = -1; guide = false; spat.at = -9; spat.to = null; radioBuzz.at = -9; kitchen.tossAt = -9;
+    dropPita(); hideCat(); setCatThreat(0, false); setWorker(false); arrest = -1; guide = false; spat.at = -9; spat.to = null; radioBuzz.at = -9; kitchen.tossAt = -9;
     Object.assign(gear, { tapePlaying: false, radioAway: false }); trays.forEach((t) => { t.holdUntil = 0; t.level = t.target = 100; });
   }
   // A quiet line-up behind the start menu.
   function showcase() { resetForNewGame(); setCustomers([['staff', 0, 20], ['combat', 1, 60], ['officer', 2, 30], ['commander', 3, 55]].map(([type, slot, anger]) => ({ id: `menu-${type}`, type, slot, anger }))); }
 
   return {
-    stage: svg, painter, render, setCustomers, setTrayData, setGearState, setPita, setWorker, setGuide: (on) => { guide = on; }, servePita, animateWorker, resetForNewGame, showcase,
-    catArrive, catMove, catFlee, catBite, hideCat, spatulaSwing, startJailSequence, updateJail,
+    stage: svg, painter, render, setCustomers, setTrayData, setGearState, setPita, setWorker, setGuide: (on) => { guide = on; }, servePita, animateWorker, supplyTray, resetForNewGame, showcase,
+    catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, hideCat, spatulaSwing, startJailSequence, updateJail,
     popupAtTray: (i, text, kind) => popup(text, trayCenter(i) + 20, 700, { color: COLORS[kind] }),
     popupAtSlot: (slot, text, kind) => popup(text, SLOT_X[slot] ?? 900, 330, { color: COLORS[kind], size: 96 }),
     popupAtRadio: (text, kind) => { popup(text, 1860, 470, { color: COLORS[kind], size: 84 }); },

@@ -4,6 +4,7 @@ import { generateOrder } from './game/orders.js';
 import { customerAngerStep, spawnCustomer, spawnStep } from './game/customers.js';
 import { addIngredient, refillTray } from './game/trays.js';
 import { catStep, scareCat } from './game/cat.js';
+import { ncoRefill } from './game/abilities.js';
 import { isRadioReady, isTapeReady, tapeProgress, useRadio, useTape } from './game/tape.js';
 import {
   isBaseDiningAmbienceEnabled,
@@ -52,6 +53,7 @@ function refreshUi() {
   scene.setCustomers(state.radioAwayTimer > 0 ? [] : state.queue, state.offenderId);
   scene.setTrayData(state.trays, state.remainingCounts);
   scene.setPita(state.pita);
+  scene.setCatThreat(state.cat?.kind === 'big' ? state.cat.warnTimer / state.cat.warnTotal : 0, Boolean(state.cat) && !state.catShooed);
   scene.setWorker(state.workerOpen);
   scene.setGuide(state.served === 0);
   scene.setGearState({
@@ -135,13 +137,15 @@ function handleCatEvents(events) {
       scene.catArrive(e.tray, e.kind);
       playCatSound('meow');
       if (e.kind === 'big') {
-        message(`חתול שחור ענק רוקן את מגש ה${trayName(e.tray)} במכה! מהר — לחצו על המרית כדי לגרש אותו.`, 3200);
+        message(`החתול השחור אורב למגש ה${trayName(e.tray)}! לחצו על המרית לפני שהוא מתחיל לאכול.`, 3400);
       } else {
         message(e.first ? `חתול על מגש ה${trayName(e.tray)}! לחצו על המרית כדי לגרש אותו.` : `חתול על מגש ה${trayName(e.tray)}!`, 2600);
       }
     } else if (e.type === 'bite') {
       scene.catBite();
       playCatSound('munch');
+      if (e.emptied) { scene.catEmptied(e.tray); message(`החתול השחור חיסל את מגש ה${trayName(e.tray)}.`, 2200); }
+      else if (e.first) message('החתול השחור אוכל! המרית עוד יכולה להציל חלק מהמגש.', 2000);
     } else if (e.type === 'move') {
       scene.catMove(e.tray);
       playCatSound('meow');
@@ -157,10 +161,16 @@ function handleCatEvents(events) {
 function onSpatula() {
   if (state.phase !== 'game') return;
   scene.spatulaSwing();
-  if (!scareCat(state).ok) { message('אין חתול על המגשים כרגע. המרית נשארת על הקיר.', 1400); return; }
+  const scared = scareCat(state);
+  if (!scared.ok) { message('אין חתול על המגשים כרגע. המרית נשארת על הקיר.', 1400); return; }
   scene.catFlee(true);
   playCatSound('hiss');
-  message('קישטה! החתול ברח.', 1600);
+  state.catShooed = true; // the player knows the spatula now, so the arrow isn't needed any more
+  if (scared.saved) {
+    state.score += GAME_CONFIG.bigCatSaveBonus;
+    scene.popupAtTray(scared.tray, `+${GAME_CONFIG.bigCatSaveBonus}`, 'gold');
+    message(`הצלתם את מגש ה${trayName(scared.tray)}! ${GAME_CONFIG.bigCatSaveBonus}+ נקודות.`, 2000);
+  } else message('קישטה! החתול ברח.', 1600);
   refreshUi();
 }
 
@@ -207,7 +217,11 @@ function serveCustomer(customer) {
   state.activeOrder = generateOrder(level);
   state.remainingCounts = { ...state.activeOrder };
   state.workerOpen = false;
-  message(`הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
+  const supply = customer.type === 'staff' ? ncoRefill(state) : null;
+  if (supply) {
+    scene.supplyTray(supply.index, customer.slot);
+    message(`הנגד פתח את המחסן: מגש ה${trayName(supply.index)} מלא!`, 2600);
+  } else message(`הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
   if (level > levelBefore) { showFlash(`רמה ${level}!`, 1600); }
   refreshUi();
 }
