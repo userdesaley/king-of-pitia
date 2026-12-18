@@ -1,0 +1,386 @@
+import { GAME_CONFIG, INGREDIENTS, levelForServed } from './config.js';
+import { createGameState } from './game/state.js';
+import { generateOrder } from './game/orders.js';
+import { customerAngerStep, spawnCustomer, spawnStep } from './game/customers.js';
+import { addIngredient, refillTray } from './game/trays.js';
+import { catStep, scareCat } from './game/cat.js';
+import { isRadioReady, isTapeReady, tapeProgress, useRadio, useTape } from './game/tape.js';
+import {
+  isBaseDiningAmbienceEnabled,
+  pauseTapeSong,
+  playCatSound,
+  playPoliceSiren,
+  playRadioCall,
+  playTapeSong,
+  resumeTapeSong,
+  setBaseDiningAmbienceActive,
+  startBaseDiningAmbience,
+  stopBaseDiningAmbience,
+  stopPoliceSiren,
+  stopRadioCall,
+  stopTapeSong,
+  toggleBaseDiningAmbience,
+  unlockAudio,
+} from './audio/audio.js';
+import { loadHighScores, sanitizeName, saveHighScore } from './game/scoring.js';
+import { createGameScene } from './render/scene.js';
+import { createIngredientButtons, renderHighScores, setJailProgress, resetJailProgress, showGameHud, showLayer, showToast, showFlash, hideFlash, updateHud } from './render/ui.js';
+
+const $ = id => document.getElementById(id);
+let state = createGameState(), highScores = loadHighScores(), scene, lastFrame = 0, renderUiTimer = 0;
+
+function syncAmbienceButton() {
+  const btn = $('ambience-button');
+  if (!btn) return;
+  const active = isBaseDiningAmbienceEnabled();
+  btn.classList.toggle('is-active', active);
+  btn.classList.toggle('is-muted', !active);
+  btn.setAttribute('aria-pressed', String(active));
+  btn.setAttribute('aria-label', active ? 'השתקת מוזיקת רקע' : 'הפעלת מוזיקת רקע');
+  btn.setAttribute('title', active ? 'מוזיקת רקע פעילה — לחצו להשתקה' : 'מוזיקת רקע מושתקת — לחצו להפעלה');
+}
+
+function onToggleAmbience() {
+  toggleBaseDiningAmbience();
+  syncAmbienceButton();
+  message(isBaseDiningAmbienceEnabled() ? 'מוזיקת הרקע של הבסיס וחדר האוכל הופעלה.' : 'מוזיקת הרקע הושתקה.', 1400);
+}
+
+function refreshUi() {
+  updateHud(state);
+  // While the radio call-up is active the soldiers are away from the stand (and can't be clicked).
+  scene.setCustomers(state.radioAwayTimer > 0 ? [] : state.queue, state.offenderId);
+  scene.setTrayData(state.trays, state.remainingCounts);
+  scene.setPita(state.pita);
+  scene.setGearState({
+    tapeReady: isTapeReady(state),
+    tapePlaying: state.tapePlaying,
+    tapeLabel: state.tapePlaying ? `טייפ ${Math.ceil(state.tapePlayTimer)} ש׳` : (isTapeReady(state) ? 'טייפ מוכן!' : `טייפ ${tapeProgress(state)}/100`),
+    radioReady: isRadioReady(state),
+    radioLabel: state.radioAwayTimer > 0 ? 'במסדר...' : 'מכשיר קשר',
+  });
+}
+
+function message(msg, duration = 1800) { showToast(msg, duration); }
+
+function startGame() {
+  stopTapeSong();
+  stopRadioCall();
+  stopPoliceSiren();
+  startBaseDiningAmbience();
+  syncAmbienceButton();
+  hideFlash();
+  state = createGameState();
+  scene.resetForNewGame();
+  state.phase = 'game';
+  spawnCustomer(state);
+  renderUiTimer = 0;
+  resetJailProgress();
+  showGameHud(true);
+  showLayer(null);
+  $('player-name').value = '';
+  $('name-error').textContent = '';
+  $('worker-panel').classList.add('hidden');
+  refreshUi();
+  message('לחצו על הפיתה, הרכיבו את המנה ולחצו על הלקוח שתרצו להגיש לו.');
+}
+
+function togglePita() {
+  if (state.phase !== 'game') return;
+  if (!state.pita) {
+    state.pita = Object.fromEntries(INGREDIENTS.map(i => [i.id, 0]));
+    if (state.served === 0) message('הרמתם פיתה. השלימו את המתכון המשותף שמופיע מעל המגשים.');
+  } else if (state.served === 0) {
+    message('הפיתה כבר בהרכבה. השלימו אותה והגישו לאחד הלקוחות.');
+  }
+  refreshUi();
+}
+
+function onIngredient(id) {
+  if (state.phase !== 'game') return;
+  const result = addIngredient(state, id);
+  if (!result.ok) { message(result.reason); return; }
+  state.score = Math.max(0, state.score + result.points);
+  const trayIndex = INGREDIENTS.findIndex(i => i.id === id);
+  scene.popupAtTray(trayIndex, result.points > 0 ? `+${result.points}` : `-${-result.points}`, result.extra ? 'bad' : 'plus');
+  if (result.extra) message(`רכיב מיותר! ירדו ${GAME_CONFIG.extraPenalty} נקודות.`, 1400);
+  refreshUi();
+}
+
+function toggleWorker() {
+  if (state.phase !== 'game') return;
+  state.workerOpen = !state.workerOpen;
+  $('worker-panel').classList.toggle('hidden', !state.workerOpen);
+  message(state.workerOpen ? 'בחרו מגש אצל העובד כדי למלא את המגש בדוכן ב־25%.' : 'מגשי המילוי נסגרו.');
+}
+
+function workerRefill(id) {
+  if (state.phase !== 'game') return;
+  const result = refillTray(state, id);
+  if (!result.ok) { message(result.reason); return; }
+  scene.animateWorker();
+  message(`המגש מולא ל־${result.stock}%.`);
+  refreshUi();
+}
+
+// ---- Tray cat: arrives on a stocked tray, eats it bite by bite, and is shooed by the spatula or the radio ----
+const trayName = i => INGREDIENTS[i]?.name ?? '';
+function handleCatEvents(events) {
+  if (!events.length) return;
+  for (const e of events) {
+    if (e.type === 'arrive') {
+      scene.catArrive(e.tray, e.kind);
+      playCatSound('meow');
+      if (e.kind === 'big') {
+        message(`חתול שחור ענק רוקן את מגש ה${trayName(e.tray)} במכה! מהר — לחצו על המרית כדי לגרש אותו.`, 3200);
+      } else {
+        message(e.first ? `חתול על מגש ה${trayName(e.tray)}! לחצו על המרית כדי לגרש אותו.` : `חתול על מגש ה${trayName(e.tray)}!`, 2600);
+      }
+    } else if (e.type === 'bite') {
+      scene.catBite();
+      playCatSound('munch');
+    } else if (e.type === 'move') {
+      scene.catMove(e.tray);
+      playCatSound('meow');
+      message(`החתול עבר למגש ה${trayName(e.tray)}!`, 2000);
+    } else if (e.type === 'leave') {
+      scene.catFlee(false);
+      message(e.kind === 'big' ? 'החתול השחור הסתלק.' : 'החתול סיים לאכול והלך.', 1600);
+    }
+  }
+  refreshUi();
+}
+
+function onSpatula() {
+  if (state.phase !== 'game') return;
+  scene.spatulaSwing();
+  if (!scareCat(state).ok) { message('אין חתול על המגשים כרגע. המרית נשארת על הקיר.', 1400); return; }
+  scene.catFlee(true);
+  playCatSound('hiss');
+  message('קישטה! החתול ברח.', 1600);
+  refreshUi();
+}
+
+function onTape() {
+  if (state.phase !== 'game') return;
+  const r = useTape(state);
+  if (!r.ok) { message(r.reason); return; }
+  playTapeSong();
+  showFlash('הטייפ מנגן! כולם נרגעים.', 2200);
+  message(`מדי העצבנות אופסו והוקפאו ל־${GAME_CONFIG.tapeSeconds} שניות.`);
+  refreshUi();
+}
+
+function onRadio() {
+  if (state.phase !== 'game') return;
+  const r = useRadio(state);
+  if (!r.ok) { message(r.reason); return; }
+  playRadioCall(r.announcement);
+  showFlash(r.announcement.text, 2000);
+  scene.popupAtRadio(`-${GAME_CONFIG.radioCost}`, 'bad');
+  const hadCat = scareCat(state).ok;
+  if (hadCat) { scene.catFlee(false); playCatSound('hiss'); }
+  message('החיילים נעלמו למסדר ויחזרו בעוד 5 שניות. מדי העצבנות לא אופסו. ירדו 60 נקודות.' + (hadCat ? ' גם החתול ברח מהרעש.' : ''));
+  refreshUi();
+}
+
+function serveCustomer(customer) {
+  if (!state.pita) { message('הפיתה עדיין לא הורמה. לחצו על ערימת הפיתות כדי להתחיל בהרכבה.'); return; }
+  if (Object.values(state.remainingCounts).some(n => n > 0)) {
+    message('הפיתה עדיין לא מוכנה. השלימו את כל הכמויות לפני ההגשה.');
+    return;
+  }
+  const levelBefore = levelForServed(state.served);
+  const earned = GAME_CONFIG.serveBonus;
+  state.score += earned;
+  scene.popupAtSlot(customer.slot, `+${earned}`, 'gold');
+  state.served += 1;
+  state.slowTimer = 0;
+  state.queue = state.queue.filter(c => c.id !== customer.id);
+  scene.servePita(customer.slot); // pita flies to the customer before the state drops it
+  state.pita = null;
+  // Only a successful serving creates the next random recipe. Arrivals never alter it.
+  const level = levelForServed(state.served);
+  state.activeOrder = generateOrder(level);
+  state.remainingCounts = { ...state.activeOrder };
+  state.workerOpen = false;
+  $('worker-panel').classList.add('hidden');
+  message(`הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
+  if (level > levelBefore) { showFlash(`רמה ${level}!`, 1600); }
+  refreshUi();
+}
+
+const HELP_KEY = 'kingOfPitia.helpSeen.v1';
+let helpReturn = 'start';
+function helpSeen() { try { return localStorage.getItem(HELP_KEY) === '1'; } catch { return false; } }
+function openHelp(from) {
+  helpReturn = from;
+  $('help-close-button').textContent = from === 'first' ? 'הבנתי, מתחילים!' : 'חזרה';
+  showLayer('help-screen');
+  $('help-card').scrollTop = 0;
+}
+function closeHelp() {
+  try { localStorage.setItem(HELP_KEY, '1'); } catch {}
+  if (helpReturn === 'first') startGame();
+  else showLayer(helpReturn === 'pause' ? 'pause-screen' : 'start-screen');
+}
+function onStartClick() { helpSeen() ? startGame() : openHelp('first'); } // instructions appear before the very first game
+function usePause() {
+  if (state.phase === 'game') {
+    state.phase = 'paused';
+    pauseTapeSong();
+    setBaseDiningAmbienceActive(false);
+    showLayer('pause-screen');
+  }
+}
+function resume() {
+  if (state.phase === 'paused') {
+    state.phase = 'game';
+    startBaseDiningAmbience();
+    if (state.tapePlaying) resumeTapeSong();
+    showLayer(null);
+  }
+}
+function quit() {
+  stopTapeSong();
+  stopRadioCall();
+  stopPoliceSiren();
+  stopBaseDiningAmbience();
+  hideFlash();
+  state.phase = 'start';
+  scene.resetForNewGame();
+  state.gameOver = true;
+  showGameHud(false);
+  highScores = loadHighScores();
+  renderHighScores(highScores.scores, highScores.storageAvailable);
+  showLayer('start-screen');
+}
+function beginJailSequence(offender) {
+  stopTapeSong();
+  stopRadioCall();
+  stopBaseDiningAmbience();
+  playPoliceSiren(GAME_CONFIG.jailSequenceSeconds + .6);
+  if (state.phase !== 'game') return;
+  state.phase = 'jail';
+  state.gameOver = true;
+  state.offenderId = offender.id;
+  state.jailTimer = 0;
+  state.cat = null;
+  scene.hideCat();
+  showGameHud(false);
+  $('jail-title').textContent = offender.type === 'commander' ? 'המפקד אמר את דברו!' : 'משטרה צבאית!';
+  $('jail-caption').textContent = `${offender.label} איבד סבלנות. המשטרה הצבאית באה לעצור אותכם .`;
+  setJailProgress(0);
+  scene.setCustomers(state.queue, offender.id);
+  scene.startJailSequence();
+  showLayer('jail-screen');
+}
+function finishJail() {
+  state.phase = 'name';
+  $('final-score').textContent = state.score;
+  $('player-name').value = '';
+  $('name-error').textContent = '';
+  showLayer('name-screen');
+  setTimeout(() => $('player-name').focus(), 80);
+}
+function saveScore() {
+  const name = sanitizeName($('player-name').value);
+  if (!name) { $('name-error').textContent = 'יש להזין שם (אותיות או ספרות) לפני השמירה.'; return; }
+  const result = saveHighScore(name, state.score);
+  highScores = { scores: result.scores, storageAvailable: result.storageAvailable };
+  renderHighScores(highScores.scores, highScores.storageAvailable);
+  state.phase = 'results';
+  showLayer('results-screen');
+}
+function worldAction(action, index) {
+  if (state.phase !== 'game') return;
+  if (action === 'customer') { const c = state.queue.find(x => x.id === index); if (c) serveCustomer(c); }
+  else if (action === 'tray') onIngredient(INGREDIENTS[index]?.id);
+  else if (action === 'worker') toggleWorker();
+  else if (action === 'pita') togglePita();
+  else if (action === 'tape') onTape();
+  else if (action === 'radio') onRadio();
+  else if (action === 'spatula') onSpatula();
+}
+function update(dt) {
+  if (state.phase === 'game') {
+    state.elapsed += dt;
+    if (state.tapePlaying) {
+      state.tapePlayTimer -= dt;
+      if (state.tapePlayTimer <= 0) {
+        state.tapePlaying = false;
+        stopTapeSong();
+        refreshUi();
+      }
+    }
+    if (state.radioAwayTimer > 0) {
+      // Soldiers are away: no anger, no new arrivals. They come back when the timer ends.
+      state.radioAwayTimer -= dt;
+      if (state.radioAwayTimer <= 0) { state.radioAwayTimer = 0; refreshUi(); message('החיילים חזרו מהמסדר.'); }
+      renderUiTimer += dt;
+      if (renderUiTimer >= .12) { renderUiTimer = 0; refreshUi(); }
+      return;
+    }
+    handleCatEvents(catStep(state, dt));
+    if (spawnStep(state, dt)) refreshUi();
+    const offender = customerAngerStep(state, dt);
+    if (offender) beginJailSequence(offender);
+    renderUiTimer += dt;
+    if (renderUiTimer >= .12) { renderUiTimer = 0; refreshUi(); }
+  } else if (state.phase === 'jail') {
+    state.jailTimer += dt;
+    const p = Math.min(1, state.jailTimer / GAME_CONFIG.jailSequenceSeconds);
+    scene.updateJail(p);
+    setJailProgress(p);
+    if (p >= 1) finishJail();
+  }
+}
+function frame(t) {
+  const dt = lastFrame ? Math.min(.05, (t - lastFrame) / 1000) : 0;
+  lastFrame = t;
+  update(dt);
+  scene.render(dt);
+  requestAnimationFrame(frame);
+}
+function bind() {
+  createIngredientButtons(onIngredient);
+  const workerItems = $('worker-ingredients');
+  workerItems.innerHTML = '';
+  INGREDIENTS.forEach(i => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'worker-item';
+    b.dataset.workerIngredient = i.id;
+    b.setAttribute('aria-label', `מילוי מגשים ${i.name}`);
+    b.innerHTML = `<span class="worker-art">${({ falafel: '🟤', fries: '🍟', salad: '🥗', hummus: '🥣' })[i.id]}</span><span class="worker-stock" data-worker-stock>100%</span><span class="worker-refill">+25%</span><span class="worker-stock-track"><i data-worker-fill></i></span>`;
+    b.addEventListener('click', () => workerRefill(i.id));
+    workerItems.appendChild(b);
+  });
+  $('start-button').addEventListener('click', onStartClick);
+  $('help-button').addEventListener('click', () => openHelp('start'));
+  $('pause-help-button').addEventListener('click', () => openHelp('pause'));
+  $('help-close-button').addEventListener('click', closeHelp);
+  $('pause-button').addEventListener('click', usePause);
+  $('ambience-button')?.addEventListener('click', onToggleAmbience);
+  $('resume-button').addEventListener('click', resume);
+  document.addEventListener('pointerdown', unlockAudio);
+  $('quit-button').addEventListener('click', quit);
+  $('save-score-button').addEventListener('click', saveScore);
+  $('play-again-button').addEventListener('click', startGame);
+  $('menu-button').addEventListener('click', quit);
+  $('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') saveScore(); });
+  document.addEventListener('keydown', e => {
+    if (e.key.toLowerCase() === 'p' && !e.repeat) { state.phase === 'game' ? usePause() : resume(); }
+    if (e.key === 'Escape' && state.phase === 'game') usePause();
+  });
+  syncAmbienceButton();
+}
+function boot() {
+  scene = createGameScene($('game-canvas'), worldAction);
+  bind();
+  renderHighScores(highScores.scores, highScores.storageAvailable);
+  showGameHud(false);
+  showLayer('start-screen');
+  requestAnimationFrame(frame);
+}
+boot();

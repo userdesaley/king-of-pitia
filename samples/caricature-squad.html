@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מלך הפיתיה • כל הדמויות</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #2c3327; font-family: Rubik, Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
+  svg { display: block; width: min(100%, calc((100vh - 90px) * 2.178)); border: 4px solid #14140f; background: #a9dcea; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  button { font: 700 16px Rubik, Arial, sans-serif; padding: 10px 16px; border: 3px solid #14140f; background: #fffbd0; color: #14140f; cursor: pointer; }
+  button[aria-pressed="true"] { background: #ffd83a; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .ink { stroke: #14140f; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+  .thin { stroke: #14140f; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  .line { fill: none; }
+  .soldier, [data-tray], [data-dish] { cursor: pointer; }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 1960 900" role="img" aria-label="חמישה חיילים בסגנון קריקטורה ממתינים בדוכן: חייל, לוחם, נגד, קצין ומפקד הבסיס, ותורן מטבח בחלון המטבח" direction="ltr">
+  <defs id="defs">
+    <clipPath id="hatch"><rect x="18" y="172" width="264" height="560"/></clipPath>
+  </defs>
+
+  <g transform="translate(290 -81) scale(1.17)">
+  <g>
+    <rect x="-10" y="-10" width="1460" height="440" fill="#a9dcea"/>
+    <circle cx="700" cy="90" r="46" fill="#fff0a0" class="ink"/>
+    <path d="M-10 320C130 230 270 290 420 240S720 190 910 250S1280 200 1460 270V480H-10Z" fill="#d9b978" class="ink"/>
+    <path d="M1290 380L1310 190M1420 380L1400 190M1300 310L1410 230M1412 310L1302 230" class="thin" style="stroke-width:8"/>
+    <path d="M1290 196V120H1420V196Z" fill="#b98b52" class="ink"/><path d="M1310 166V134H1400V166Z" fill="#33301f" class="ink"/><path d="M1268 124L1355 66L1444 124Z" fill="#7b8f45" class="ink"/>
+    <path d="M300 390L420 220L580 390Z" fill="#94a558" class="ink"/><path d="M420 220L580 390H490Z" fill="#6f8040" class="ink"/><path d="M392 390L420 276L454 390Z" fill="#2f3a1e" class="ink"/>
+    <path d="M940 390L1040 250L1180 390Z" fill="#94a558" class="ink"/><path d="M1040 250L1180 390H1104Z" fill="#6f8040" class="ink"/>
+    <path d="M-10 356L180 368L500 374L960 372L1460 350V480H-10Z" fill="#f1edcb" class="ink"/><path d="M-10 440H1460V480H-10Z" fill="#cfcaa0"/>
+    <path class="thin" d="M165 368V476M354 372V476M528 374V476M720 374V476M914 373V476M1112 366V476M1300 358V476M40 404h50M240 412h60M990 410l30 14l-12 20M1180 400h56M410 406l16 18l-20 18M760 420h44"/>
+    <path d="M-10 477H1460V910H-10Z" fill="#86868a" class="ink"/><path d="M-10 620Q360 570 720 630T1460 610V910H-10Z" fill="#74747a"/>
+  </g>
+  <g id="jeep"><g>
+    <path d="M48 398V364H150L176 398" fill="none" class="ink" style="stroke-width:7"/><path d="M152 366L174 398H156Z" fill="#d8f0f2" class="ink"/>
+    <path d="M30 396L26 330" class="ink"/><circle cx="104" cy="384" r="13" fill="#e0a36c" class="ink"/><path d="M90 380q14 -20 28 0Z" fill="#4e7a3c" class="ink"/><path d="M88 402q16 -14 34 0V418H88Z" fill="#6f8040" class="ink"/>
+    <path d="M14 402H252V452H14Z" fill="#7b8f45" class="ink"/><path d="M14 434H252V452H14Z" fill="#5c6e31"/><path d="M176 402V452M120 404V450" class="thin"/>
+    <path d="M222 402H254V446H222Z" fill="#94a558" class="ink"/><path class="thin" d="M232 412v24M240 412v24M247 412v24"/><circle cx="16" cy="416" r="18" fill="#2a2a28" class="ink"/><circle cx="16" cy="416" r="7" fill="#c9c9bd"/>
+    <path d="M140 420l5 9l10 1l-7 7l2 10l-10 -5l-10 5l2 -10l-7 -7l10 -1Z" fill="#fff"/>
+    <circle cx="66" cy="456" r="24" fill="#2a2a28" class="ink"/><circle cx="206" cy="456" r="24" fill="#2a2a28" class="ink"/><circle cx="66" cy="456" r="10" fill="#c9c9bd" class="ink"/><circle cx="206" cy="456" r="10" fill="#c9c9bd" class="ink"/>
+  </g></g>
+  <g><path d="M-10 566L1460 530V562L-10 598Z" fill="#fff" class="ink"/><path id="stripes" fill="#cf2a1e"/></g>
+  </g>
+
+  <g id="kitchen">
+    <path d="M-10 -10H300V910H-10Z" fill="#7f8f96" class="ink"/>
+    <path class="thin" style="stroke:#5f6d73;stroke-width:4" d="M12 0V900M286 0V900"/>
+    <path d="M18 170H282V700H18Z" fill="#3b3630" class="ink"/>
+    <path d="M18 300H282V316H18Z" fill="#8a5f36" class="ink"/>
+    <path d="M30 300V262H74V300Z" fill="#b9c0c0" class="ink"/><path d="M26 262H78V252H26Z" fill="#d5dada" class="ink"/><path d="M228 300V270H268V300Z" fill="#cf4a2e" class="ink"/><path d="M234 276H262V292H234Z" fill="#fffbd0"/>
+    <path d="M8 116H292V172H8Z" fill="#4d5a3a" class="ink"/><text x="150" y="156" text-anchor="middle" direction="rtl" font-family="Rubik, Arial" font-weight="900" font-size="36" fill="#fffbd0">מטבח</text>
+    <g id="cook" clip-path="url(#hatch)"></g>
+  </g>
+
+  <g id="soldiers"></g>
+
+  <g id="counter">
+    <path d="M-20 690H1910L2010 920H-20Z" fill="#a3a3a6" class="ink"/><path d="M-20 770H1944L2010 920H-20Z" fill="#8f8f93"/>
+    <g id="trays"></g>
+  </g>
+  <g id="handsLayer"></g>
+  <g id="meters"></g>
+  <g id="bubbles"></g>
+  <g id="dishes"></g>
+  <g id="toss"></g>
+</svg>
+<div class="bar">
+  <button data-mood="auto">הצגה אוטומטית</button>
+  <button data-mood="calm">רגועים</button>
+  <button data-mood="annoyed">מתעצבנים</button>
+  <button data-mood="furious">רותחים</button>
+  <button data-mood="happy">כולם קיבלו פיתה</button>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const ink = (d, fill, extra = '') => `<path d="${d}" fill="${fill}" class="ink" ${extra}/>`;
+const skin = (d, c = 'ink') => `<path d="${d}" class="skin ${c}"/>`;
+const shade = (d, c = '') => `<path d="${d}" class="shade ${c}"/>`;
+const thin = (d, style = '') => `<path d="${d}" class="thin" style="${style}"/>`;
+
+// ---------------------------------------------------------------- characters
+// Origin of a soldier = middle of the counter edge. Origin of a head = between the eyes and the nose.
+const CAST = [
+  {
+    id: 'private', label: 'חייל', x: 462, skin: [244, 196, 150], dark: [212, 150, 104], hot: [240, 112, 92],
+    uni: '#97a35c', uniDark: '#76823f', uniLight: '#b3bd7c', head: { x: 0, y: -338, s: 1 }, shoulder: { w: 92, y: -138 }, elbow: 112, arm: .74, speed: 1.25,
+    lines: { calm: 'סליחה, יש פיתה?', annoyed: 'אבל אני הייתי קודם', furious: 'אני מתקשר לאמא!', happy: 'כמו אצל אמא!' },
+    body: "M-92 60C-102 -50 -98 -120 -48 -142L48 -142C98 -120 102 -50 92 60Z",
+    neck: "M-22 -232C-18 -190 -22 -160 -34 -132Q0 -104 34 -132C22 -160 18 -190 22 -232Z",
+    outfit: (c) => thin('M6 -176q12 8 0 18') + ink('M-46 -144L0 -100L-28 -80L-70 -132Z', c.uniLight) + ink('M46 -144L0 -100L26 -76L68 -134Z', c.uni) + thin('M0 -98C4 -50 -4 0 2 50M-22 -138Q0 -84 22 -138', '') + ink('M-7 -100h14v20h-14Z', '#d5d8d8') + '<circle cx="5" cy="-56" r="5" fill="#fffbd0" class="ink"/>' + ink('M28 -62H74V-18H28Z', c.uniLight) + ink('M36 -84H62V-60H36Z', '#fffbd0') + thin('M42 -76h14M42 -69h10'),
+    headPath: "M-58 -112C-68 -50 -62 10 -52 60C-44 112 -22 140 2 142C28 140 46 110 54 60C64 10 68 -50 60 -112Z",
+    ears: skin('M-52 -16C-92 -86 -150 -62 -138 -8C-130 42 -86 56 -52 34Z') + shade('M-64 -10C-92 -56 -124 -42 -118 -8C-112 22 -86 34 -64 22Z') + thin('M-112 -14q22 -14 28 18') + skin('M54 -18C94 -88 152 -64 140 -10C132 40 88 54 54 32Z') + shade('M66 -12C94 -58 126 -44 120 -10C114 20 88 32 66 20Z') + thin('M114 -16q-22 -14 -28 18'),
+    under: shade('M36 -120C42 -40 30 40 24 90C18 120 0 140 -12 150H90V-120Z') + ink('M-70 -120V-62L-58 -84L-50 -60L-44 -92V-120ZM72 -120V-64L60 -86L52 -62L46 -92V-120Z', '#8a4f22'),
+    over: '<g fill="#e0523c"><circle cx="-36" cy="46" r="5"/><circle cx="-28" cy="66" r="4"/><circle cx="38" cy="40" r="5"/><circle cx="32" cy="62" r="3.5"/><circle cx="-12" cy="-82" r="4.5"/></g><g fill="#fff6d8"><circle cx="-37" cy="45" r="2"/><circle cx="37" cy="39" r="2"/></g>' + thin('M-12 128q14 8 28 0'),
+    eyes: [[-27, -32, 27, 32], [29, -34, 25, 30]], pupil: 8, lidCalm: .08,
+    brow: 'M-50 -2Q-28 -18 -6 -6Q-28 -8 -50 -2Z', browColor: '#8a4f22', browAt: [[-2, -78], [4, -80]], browCalm: -14, browMad: 26, browDrop: 10,
+    nose: 'M-8 -28C-12 14 -34 34 -26 54C-14 70 20 68 28 52C32 32 12 10 12 -28', noseShade: 'M12 -24C12 10 30 34 26 50C20 62 4 62 -2 66C12 44 10 20 2 -20Z', noseMore: 'M-18 54q6 -8 12 0M10 54q6 -8 12 0',
+    mouth: { x: 2, y: 96, s: .62 }, bored: thin('M-24 92Q2 100 26 90', 'stroke-width:4') + ink('M-12 95L2 97L1 116L-11 114ZM2 97L15 94L15 113L2 116Z', '#fffbe6'),
+    hat: ink('M-74 -92C-84 -168 -54 -204 10 -200C70 -200 92 -160 78 -88Z', '#97a35c') + '<path d="M36 -197C80 -190 90 -150 78 -90L48 -96C62 -130 60 -170 36 -197Z" fill="#76823f"/>' + thin('M-70 -112Q0 -140 80 -108M-30 -176q18 -10 34 -8') + ink('M-128 -70C-96 -116 -50 -124 2 -122C64 -124 112 -108 136 -62C96 -88 50 -94 0 -92C-54 -94 -92 -90 -128 -70Z', '#b3bd7c'),
+  },
+  {
+    id: 'combat', label: 'לוחם', x: 780, skin: [206, 140, 92], dark: [160, 98, 58], hot: [214, 70, 42],
+    uni: '#6f8348', uniDark: '#536430', uniLight: '#8b9f60', head: { x: 0, y: -318, s: .92 }, shoulder: { w: 158, y: -196 }, elbow: 152, arm: .98, speed: 1,
+    lines: { calm: 'אחי, אני גווע', annoyed: 'שבוע בשטח על לוף!', furious: 'פיתה! עכשיו!', happy: 'וואלה, שווה הכול' },
+    body: "M-160 60C-188 -50 -184 -168 -96 -206L96 -206C184 -168 188 -50 160 60Z",
+    neck: "M-58 -262L-84 -190Q0 -150 84 -190L58 -262Z",
+    outfit: (c) => ink('M-112 60V-110L-84 -206L-46 -200L-38 -128H38L46 -200L84 -206L112 -110V60Z', '#5a5238') + '<path d="M60 -204L84 -206L112 -110V60H70Z" fill="#433c28"/>' + thin('M-112 -106H112M-72 -196v60M66 -196v60') + [-92, -30, 32].map((x) => ink(`M${x} -84H${x + 54}V-14H${x}Z`, '#7a7050') + ink(`M${x - 3} -90H${x + 57}V-66H${x - 3}Z`, '#938861') + `<circle cx="${x + 27}" cy="-72" r="4" fill="#14140f"/>`).join('') + ink('M74 -150H104V-100H74Z', '#2f332b') + thin('M98 -150L112 -250', 'stroke-width:5') + '<circle cx="112" cy="-252" r="5" fill="#cf2a1e" class="ink"/>',
+    headPath: "M-66 -84C-72 -30 -72 18 -82 56C-92 104 -52 128 0 128C52 128 92 104 82 56C72 18 72 -30 68 -84Z",
+    ears: skin('M-64 -14C-88 -36 -104 -18 -98 8C-94 30 -80 36 -66 26Z') + skin('M66 -16C90 -38 106 -20 100 6C96 28 82 34 68 24Z'),
+    under: shade('M34 -90C40 -30 40 20 56 60C64 96 30 124 -20 130H110V-90Z') + shade('M-100 -90H100V-44Q0 -66 -100 -44Z') + '<g fill="#3d5a2a"><path d="M-84 22L-34 12L-32 26L-86 38ZM-88 48L-44 38L-42 50L-92 64Z"/><path d="M86 20L40 10L38 24L88 36ZM92 46L50 36L48 48L94 62Z"/></g>' + thin('M-50 104l4 5m10 -2l4 5m10 -2l4 5m30 -6l4 5m10 -9l4 5m8 -10l4 5'),
+    over: thin('M2 108q-5 10 0 18') + ink('M44 -4L70 -14L76 2L50 12Z', '#fff3df', 'style="stroke-width:3"') + thin('M55 -4l10 3'),
+    eyes: [[-29, -22, 20, 15], [31, -23, 19, 15]], pupil: 6.5, lidCalm: .42,
+    brow: 'M-28 8L-30 -8L-12 -13L6 -12L32 -6L32 8L8 2L-12 2Z', browColor: '#1d1712', browAt: [[-30, -44], [32, -45]], browCalm: 0, browMad: 20, browDrop: 7,
+    nose: 'M-10 -22C-24 -4 -2 8 -30 30C-32 54 -8 48 4 54C18 50 36 50 32 32C26 12 4 4 14 -22', noseShade: 'M14 -20C6 4 26 14 30 32C30 46 16 46 4 50C16 36 10 22 0 8Z', noseMore: 'M-20 38q6 -8 13 -1M12 37q7 -7 13 1M-14 2l20 -6',
+    mouth: { x: 0, y: 84, s: .74 }, bored: thin('M-32 82L30 80M-38 76l4 10M34 75l-2 10', 'stroke-width:4.5'),
+    hat: thin('M-88 -62Q-96 50 -44 116M90 -62Q98 50 46 116', 'stroke-width:9') + ink('M-34 112Q0 134 36 112L30 138Q0 148 -30 138Z', '#3b3a2a') + ink('M-138 -46C-158 -170 -88 -232 2 -232C94 -232 160 -168 140 -46Q0 -96 -138 -46Z', '#76863f') + '<path d="M46 -228C130 -206 156 -140 140 -48L92 -62C108 -120 96 -186 46 -228Z" fill="#59682c"/>' + thin('M-130 -130Q0 -190 132 -130M-142 -84Q0 -138 144 -84M-90 -196Q0 -232 92 -196M-72 -206Q-104 -130 -82 -66M0 -230V-82M74 -206Q106 -130 86 -66M-36 -226Q-52 -140 -42 -76M38 -226Q54 -140 46 -76', 'stroke-width:2;stroke:#3a4520') + ink('M-96 -182q-34 -18 -40 -50q30 2 46 34q0 -38 24 -56q16 30 -4 62Z', '#4f9a35') + ink('M96 -190q8 -32 38 -42q4 28 -18 50Z', '#6fb548') + ink('M-142 -42Q0 -94 144 -42L140 -26Q0 -76 -138 -26Z', '#59682c'),
+  },
+  {
+    id: 'nco', label: 'נגד', x: 1092, skin: [238, 178, 120], dark: [201, 138, 82], hot: [232, 78, 48],
+    uni: '#8b9b50', uniDark: '#69783a', uniLight: '#a3b264', head: { x: 0, y: -304, s: .96 }, shoulder: { w: 138, y: -138 }, elbow: 150, arm: .95, speed: .9,
+    lines: { calm: 'נו, יש פיתה?', annoyed: 'אני פה מהבוקר!', furious: 'איפה הפיתה?!', happy: 'אחלה פיתה אחי' },
+    body: "M-178 60C-200 -20 -184 -112 -90 -146L88 -146C184 -112 200 -20 178 60Z",
+    neck: "M-52 -160L-58 -132Q0 -70 58 -132L52 -160Z",
+    watch: ink('M53 -20L65 24L85 26L73 -18Z', '#26221d') + '<circle cx="69" cy="2" r="15" fill="#fffbd0" class="ink"/>' + thin('M69 2v-9m0 9l7 3'),
+    outfit: (c) => ink('M-64 -146L0 -84L-40 -56L-92 -134Z', c.uniLight) + ink('M64 -146L0 -84L40 -56L90 -134Z', c.uni) + thin('M0 -78C10 -30 8 20 4 60M-12 -30l-22 -6M-10 0l-28 2M18 -26l22 -8M18 4l26 2') + '<circle cx="5" cy="-44" r="6" fill="#3d4722" class="ink"/><circle cx="9" cy="-4" r="6" fill="#3d4722" class="ink"/>' + ink('M56 -60H120V-6L88 4L56 -6Z', c.uni) + ink('M52 -64H124V-46H52Z', c.uniLight) + '<path d="M102 -82V-52" stroke="#2456b8" stroke-width="8" stroke-linecap="round"/>' + ink('M-128 -62H-52V-40H-128Z', '#fffbd0') + thin('M-118 -51h14m8 0h10m8 0h14') + '<path d="M-178 -66l36 -18m-40 34l38 -18m-40 34l38 -18" stroke="#ffe27a" stroke-width="8" fill="none"/>',
+    headPath: "M-76 -122C-94 -66 -84 -24 -112 36C-140 100 -98 152 -34 160C-4 170 40 168 74 153C130 128 132 78 110 32C90 -14 96 -66 80 -122Z",
+    ears: skin('M-92 -26C-132 -66 -158 -34 -146 4C-140 36 -116 50 -98 34Z') + thin('M-104 -16C-126 -34 -136 -12 -126 8M-118 -6q12 6 6 22') + skin('M92 -30C130 -72 158 -40 146 0C140 34 118 48 100 32Z') + thin('M104 -20C126 -38 136 -16 126 6M118 -10q-12 6 -6 22'),
+    under: shade('M62 -130C66 -60 52 -10 84 40C104 90 70 130 0 150L-40 170H150V-130Z') + shade('M-100 -130H100V-88C40 -72 -40 -74 -100 -90Z') + '<path d="M-84 -130V-34L-96 4L-66 -30L-70 -130ZM86 -130V-36L98 2L70 -32L74 -130Z" fill="#26221d"/>' + thin('M-92 112l4 5m6 -12l4 5m4 8l4 5m86 18l4 4m10 -12l4 5m12 -12l4 5m6 -20l4 5'),
+    over: thin('M-36 141C-18 128 22 128 42 140M-4 132v10M-92 60q-10 18 0 36M96 56q10 18 -2 36'),
+    eyes: [[-43, -40, 29, 24], [44, -42, 27, 23]], pupil: 9, lidCalm: .5,
+    brow: 'M-40 12L-34 -8L-24 -4L-16 -16L-4 -8L8 -16L18 -6L30 -8L38 10L28 14L20 8L8 12L-4 6L-16 14L-26 8Z', browColor: '#26221d', browAt: [[-46, -74], [46, -76]], browCalm: -3, browMad: 24, browDrop: 12,
+    nose: 'M-14 -48C-16 -8 -50 18 -46 50C-42 76 -16 66 0 82C18 68 48 76 50 48C52 18 20 -8 16 -48', noseShade: 'M16 -44C20 -8 49 18 47 48C44 70 20 62 2 78C14 50 30 30 4 -30Z', noseMore: 'M-38 56q8 -14 18 -2M22 54q10 -12 18 2M-8 -38q8 5 18 0',
+    mouth: { x: 0, y: 118, s: 1 }, bored: thin('M-34 118Q0 110 36 122M-16 132q16 5 32 1', 'stroke-width:4.5'),
+    front: ink('M-2 62C-30 56 -66 66 -92 104L-76 100L-78 114L-60 102L-56 116L-42 102L-34 114L-22 102L-12 111L-2 100L10 112L22 102L34 115L44 102L58 116L62 102L80 113L78 99L94 102C70 64 30 56 -2 62Z', '#26221d') + '<path d="M-58 86q16 -14 34 -14M26 72q20 2 36 16" stroke="#655c50" stroke-width="4" fill="none" stroke-linecap="round"/>',
+    hat: ink('M-96 -108C-112 -176 -20 -196 46 -182C130 -178 176 -132 152 -84C138 -60 108 -76 92 -104Z', '#4e7a3c') + '<path d="M60 -180C130 -172 172 -130 152 -84C138 -60 108 -76 92 -104C112 -110 112 -150 60 -180Z" fill="#38592b"/>' + thin('M100 -130q22 8 26 30M-60 -156q20 -16 44 -18') + ink('M-98 -112Q0 -138 96 -110L94 -90Q0 -116 -94 -90Z', '#26221d') + ink('M-64 -150L-38 -158L-28 -136L-44 -118L-66 -128Z', '#ffd83a') + thin('M-52 -142l10 14m2 -16l-12 16'),
+  },
+  {
+    id: 'officer', label: 'קצין', x: 1424, skin: [240, 188, 140], dark: [204, 142, 94], hot: [230, 84, 60],
+    uni: '#c4b581', uniDark: '#9f9060', uniLight: '#ddd09f', head: { x: 0, y: -352, s: 1 }, shoulder: { w: 124, y: -168 }, elbow: 130, arm: .84, speed: 1.1,
+    lines: { calm: 'יש לך שתי דקות', annoyed: 'אני רושם דוח', furious: 'לכלא! כולכם!', happy: 'עומד בתקן' },
+    body: "M-122 60C-130 -50 -140 -142 -70 -174L70 -174C140 -142 130 -50 122 60Z",
+    neck: "M-40 -222L-46 -164Q0 -128 46 -164L40 -222Z",
+    outfit: (c) => ink('M-52 -180L0 -116L-34 -94L-82 -164Z', c.uniLight) + ink('M52 -180L0 -116L32 -94L82 -164Z', c.uni) + thin('M0 -114V50M-92 -60L-84 40M88 -60L82 40') + ink('M-136 -150L-84 -172L-74 -156L-130 -132Z', '#4d5a3a') + ink('M136 -150L84 -172L74 -156L130 -132Z', '#3d4a2c') + '<path d="M-118 -152l9 -4l4 8l-9 4ZM-102 -159l9 -4l4 8l-9 4ZM118 -152l-9 -4l-4 8l9 4ZM102 -159l-9 -4l-4 8l9 4Z" fill="#f4f4ec" class="ink" style="stroke-width:2"/>' + ink('M30 -84H88V-30H30Z', c.uniLight) + ink('M26 -90H92V-70H26Z', c.uni) + ink('M34 -100Q46 -110 58 -100Q70 -110 84 -100Q84 -78 70 -80Q60 -80 58 -92Q56 -78 44 -80Q32 -80 34 -100Z', '#23272b') + ink('M-90 -90H-28V-70H-90Z', '#23272b') + thin('M-82 -80h46', 'stroke:#fff'),
+    headPath: "M-60 -114C-68 -50 -58 0 -68 40C-76 72 -92 108 -78 150C-58 196 62 200 84 152C98 108 78 72 70 40C62 0 70 -50 62 -114Z",
+    ears: skin('M-60 -22C-82 -50 -102 -32 -96 0C-92 28 -78 36 -62 24Z') + thin('M-72 -12q-16 -8 -12 14') + skin('M62 -24C84 -52 104 -34 98 -2C94 26 80 34 64 22Z') + thin('M74 -14q16 -8 12 14'),
+    under: shade('M36 -120C40 -40 30 20 46 60C62 110 40 170 -20 190H120V-120Z') + ink('M-72 -120V-20L-62 -6L-54 -24L-50 -80V-120ZM74 -120V-22L64 -8L56 -26L52 -80V-120Z', '#2b2522') + '<path d="M-66 -44l8 -2l-2 24l-5 4ZM68 -46l-8 -2l2 24l5 4Z" fill="#b9b9b2"/>',
+    over: thin('M4 142q-7 20 2 40M-50 128q-10 14 -4 30M62 126q10 14 4 30M-44 48q-8 12 -6 26M48 46q8 12 6 26M-8 70q10 5 20 0'),
+    eyes: [[-29, -36, 21, 15], [31, -37, 20, 14]], pupil: 6, lidCalm: .38,
+    brow: 'M-28 4Q-8 -20 26 -2Q-6 -8 -28 4Z', browColor: '#2b2522', browAt: [[-30, -62], [32, -66]], browCalm: 6, browMad: 28, browDrop: 12,
+    nose: 'M-8 -50L-16 8C-34 22 -30 46 -8 46C2 56 30 50 28 28C22 14 14 8 14 -50', noseShade: 'M14 -46L14 10C22 16 28 28 24 40C18 48 6 48 0 48C14 34 8 10 4 -40Z', noseMore: 'M-20 34q6 -8 12 0M10 35q6 -8 12 0',
+    mouth: { x: 2, y: 100, s: .7 }, bored: thin('M-26 100Q4 94 34 102M-12 114q14 4 26 0', 'stroke-width:4'),
+    hat: ink('M62 -106C82 -164 14 -198 -50 -184C-116 -174 -142 -130 -122 -84C-108 -62 -84 -76 -66 -104Z', '#2f5a52') + '<path d="M-60 -181C-116 -170 -140 -130 -122 -84C-108 -62 -84 -76 -66 -104C-96 -112 -96 -150 -60 -181Z" fill="#21433d"/>' + thin('M-14 -176q34 0 50 20') + ink('M-70 -104Q0 -132 66 -108L64 -90Q0 -112 -68 -84Z', '#16211e') + ink('M12 -160L34 -164L44 -144L30 -126L12 -138Z', '#e8e8df') + thin('M28 -156v22M19 -146h18'),
+  },
+  {
+    id: 'commander', label: 'מפקד הבסיס', x: 1736, skin: [232, 168, 128], dark: [190, 118, 84], hot: [176, 44, 84],
+    uni: '#7d8a58', uniDark: '#5d6a3c', uniLight: '#98a572', head: { x: 0, y: -226, s: 1.14 }, shoulder: { w: 156, y: -108 }, elbow: 160, arm: 1, speed: .8,
+    lines: { calm: 'אתה יודע מי אני?', annoyed: 'מי האחראי פה?', furious: 'להקפיץ את הבסיס!', happy: 'מצוין. תמשיך ככה' },
+    body: "M-168 60C-186 -30 -160 -100 -90 -118L90 -118C160 -100 186 -30 168 60Z",
+    neck: "M-70 -120Q0 -60 70 -120Z",
+    outfit: (c) => ink('M-60 -122L0 -56L-40 -34L-98 -108Z', c.uniLight) + ink('M60 -122L0 -56L38 -34L98 -108Z', c.uni) + thin('M0 -54V50') + ink('M-168 -78L-104 -114L-92 -96L-158 -56Z', '#8c2b22') + ink('M168 -78L104 -114L92 -96L158 -56Z', '#701f18') + '<path d="M-142 -78l10 -6l6 10l-10 6ZM-122 -90l10 -6l6 10l-10 6ZM142 -78l-10 -6l-6 10l10 6ZM122 -90l-10 -6l-6 10l10 6Z" fill="#ffd83a" class="ink" style="stroke-width:2"/>' + ['#cf2a1e', '#2456b8', '#ffd83a', '#2f7d22', '#fff', '#e07b1e', '#2456b8', '#cf2a1e'].map((f, i) => ink(`M${50 + (i % 4) * 24} ${-44 + Math.floor(i / 4) * 17}h24v17h-24Z`, f, 'style="stroke-width:2.5"')).join('') + [62, 92, 122].map((x) => `<path d="M${x} -10v12" stroke="#cf2a1e" stroke-width="9"/><circle cx="${x}" cy="8" r="10" fill="#ffd83a" class="ink" style="stroke-width:3"/>`).join('') + '<path d="M-130 -70Q-110 20 -44 -36M-118 -76Q-92 -10 -44 -36" fill="none" stroke="#14140f" stroke-width="10"/><path d="M-130 -70Q-110 20 -44 -36M-118 -76Q-92 -10 -44 -36" fill="none" stroke="#ffd83a" stroke-width="5"/>',
+    headPath: "M-88 -100C-104 -50 -100 -10 -124 38C-152 98 -116 146 -58 142C-30 154 36 154 62 142C120 146 154 96 126 38C104 -10 106 -50 90 -100Z",
+    ears: skin('M-96 -22C-122 -44 -140 -22 -132 8C-128 30 -116 36 -102 24Z') + skin('M98 -24C124 -46 142 -24 134 6C130 28 118 34 104 22Z'),
+    under: shade('M56 -110C56 -40 76 10 100 50C118 100 80 138 10 152H170V-110Z') + shade('M-110 -110H110V-58Q0 -78 -110 -58Z') + ink('M-106 -120V-18L-94 -30L-90 -6L-78 -34L-76 -120ZM108 -120V-20L96 -32L92 -8L80 -36L78 -120Z', '#bdbdb4'),
+    over: thin('M-96 44C-70 60 -66 100 -76 134M98 42C72 58 68 100 80 134M-116 78q12 4 18 16M118 76q-12 4 -18 16M-34 134Q0 144 36 134M-60 22q-14 8 -18 22M62 20q14 8 18 22M-26 -76h50M-20 -86h40'),
+    eyes: [[-39, -22, 23, 17], [41, -23, 22, 17]], pupil: 7, lidCalm: .3,
+    brow: 'M-44 14L-50 -8L-38 -6L-38 -22L-24 -14L-16 -30L-6 -16L6 -28L12 -12L26 -20L28 -4L42 -4L36 10L24 6L18 18L6 8L-6 20L-14 8L-26 20L-32 8Z', browColor: '#c9c9c0', browAt: [[-42, -48], [44, -49]], browCalm: 9, browMad: 26, browDrop: 12,
+    nose: 'M-16 -28C-26 0 -60 6 -54 40C-46 70 -16 58 2 64C22 58 52 68 56 38C58 6 26 0 18 -28', noseShade: 'M18 -26C26 4 56 10 52 38C46 60 22 52 4 60C22 40 24 20 8 -10Z', noseMore: 'M-40 40q8 -14 20 -3M22 38q10 -12 20 2M-34 12l7 5M34 8l7 5',
+    mouth: { x: 2, y: 102, s: .92 }, bored: thin('M-52 112Q0 84 56 112', 'stroke-width:5') + ink('M-38 104L-32 82L-22 98ZM26 98L36 82L42 104Z', '#fffbe6') + thin('M-18 120q20 -8 38 0'),
+    yellExtra: ink('M-34 152L-26 124L-16 154ZM18 154L28 124L36 152Z', '#fffbe6'),
+    hat: ink('M-92 -92C-104 -150 -30 -176 36 -164C110 -158 152 -120 134 -76C122 -54 102 -66 88 -90Z', '#8c2b22') + '<path d="M50 -162C112 -152 150 -118 134 -76C122 -54 102 -66 88 -90C106 -98 100 -132 50 -162Z" fill="#681c16"/>' + thin('M-54 -142q22 -12 46 -12') + ink('M-96 -98Q0 -124 94 -96L92 -76Q0 -102 -92 -76Z', '#26130f') + ink('M-58 -138l14 -10l14 10l-2 22l-12 10l-14 -10Z', '#ffd83a') + thin('M-44 -142v30M-54 -128h20'),
+  },
+];
+
+// The kitchen worker uses the same rig: he sleeps in the hatch, wakes up when clicked and throws food into the trays.
+const COOK = {
+  id: 'cook', label: 'תורן מטבח', x: 150, skin: [226, 166, 112], dark: [184, 124, 76], hot: [226, 166, 112],
+  uni: '#77854a', uniDark: '#5c6936', uniLight: '#93a164', head: { x: 0, y: -286, s: 1.08 }, shoulder: { w: 100, y: -146 }, elbow: 112, arm: .78, speed: 1,
+  body: "M-106 60C-116 -40 -112 -122 -56 -150L56 -150C112 -122 116 -40 106 60Z",
+  neck: "M-34 -184L-40 -142Q0 -110 40 -142L34 -184Z",
+  outfit: () => ink('M-46 -152L-34 -152L-30 -104H30L34 -152L46 -152L54 -98L78 60H-78L-54 -98Z', '#f4efdc') + '<path d="M34 -104L54 -98L78 60H40Z" fill="#d8d0b4"/><path d="M-40 -60q16 -14 28 0q10 16 -6 22q-24 4 -22 -22Z" fill="#c4762f"/><path d="M8 -84q12 -6 16 6q-2 12 -14 8Z" fill="#8fae2c"/><path d="M16 -40q14 -4 14 8q-8 10 -16 2Z" fill="#cf4a2e"/>' + thin('M-30 -104H30'),
+  headPath: "M-78 -96C-98 -50 -96 -6 -80 34C-66 84 -34 116 0 118C36 116 68 84 82 34C98 -6 100 -50 80 -96Z",
+  ears: ink('M-62 -116C-96 -126 -116 -104 -110 -86C-136 -80 -136 -52 -120 -44C-136 -24 -118 -4 -102 -8C-98 14 -78 12 -70 0L-60 -90Z', '#2b1d14') + ink('M64 -116C98 -126 118 -104 112 -86C138 -80 138 -52 122 -44C138 -24 120 -4 104 -8C100 14 80 12 72 0L62 -90Z', '#2b1d14') + skin('M-84 -8C-108 -26 -120 -6 -112 18C-106 36 -90 40 -78 28Z') + skin('M86 -10C110 -28 122 -8 114 16C108 34 92 38 80 26Z'),
+  under: shade('M44 -110C54 -40 48 20 40 60C30 100 0 116 -20 124H110V-110Z') + shade('M-110 -110H110V-62Q0 -80 -110 -62Z') + ink('M-96 -110L-92 -40L-78 -62L-66 -44L-56 -70L-40 -60L-30 -84L30 -84L42 -62L56 -72L66 -46L78 -64L94 -42L98 -110Z', '#2b1d14'),
+  over: '<g fill="#a8663a"><circle cx="-50" cy="18" r="3.5"/><circle cx="-38" cy="26" r="3"/><circle cx="-56" cy="30" r="3"/><circle cx="50" cy="16" r="3.5"/><circle cx="40" cy="26" r="3"/><circle cx="56" cy="29" r="3"/></g>' + thin('M-12 104q12 7 26 0'),
+  eyes: [[-33, -24, 25, 23], [34, -26, 24, 22]], pupil: 8, lidCalm: .94,
+  brow: 'M-26 4Q-6 -16 26 0L24 8Q-4 -4 -24 12Z', browColor: '#2b1d14', browAt: [[-34, -56], [35, -58]], browCalm: -8, browMad: -14, browDrop: -12,
+  nose: 'M-10 -18C-16 6 -34 12 -28 32C-20 48 22 48 30 30C32 12 14 6 12 -18', noseShade: 'M12 -14C14 8 30 14 26 30C20 42 6 42 0 42C14 30 8 10 4 -8Z', noseMore: 'M-18 32q6 -8 12 0M10 32q7 -8 13 0',
+  mouth: { x: 2, y: 72, s: .72 }, bored: ink('M-20 66Q2 58 26 66Q28 88 4 92Q-20 88 -20 66Z', '#5a0f12') + ink('M18 80Q28 78 28 90L27 112Q22 120 18 112Z', '#8fdcf5', 'style="stroke-width:2.5"'),
+  front: `<g data-k="snore"><circle cx="-30" cy="24" r="24" fill="#d8f2fb" fill-opacity=".8" class="ink" style="stroke-width:3"/><path d="M-42 14q6 -8 14 -6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></g>`,
+  hat: ink('M-84 -86C-98 -128 -82 -166 -40 -166L58 -148C92 -140 98 -110 88 -82Q0 -106 -84 -86Z', '#fffdf2') + '<path d="M44 -150L58 -148C92 -140 98 -110 88 -82L58 -90C70 -112 66 -136 44 -150Z" fill="#d6d1bd"/><path d="M-46 -146q16 -8 22 4q-4 14 -18 8Z" fill="#e0a91e"/>' + ink('M-92 -78Q0 -108 94 -76L92 -58Q0 -88 -90 -58Z', '#fffdf2') + thin('M-54 -158Q-60 -120 -46 -98M6 -156Q0 -126 4 -100'),
+};
+const LADLE = ink('M-6 10L-2 -108H12L16 10Z', '#b9c0c0') + ink('M-34 -138H44Q44 -96 5 -94Q-34 -96 -34 -138Z', '#d5dada') + '<g data-k="scoop">' + ink('M-30 -138Q-20 -160 0 -152Q14 -166 24 -152Q42 -154 40 -138Z', '#c4762f') + '</g>';
+
+// ---------------------------------------------------------------- shared rig
+const MOUTHS = (c) => `<g data-k="m-bored">${c.bored}</g><g transform="translate(${c.mouth.x} ${c.mouth.y}) scale(${c.mouth.s}) translate(0 -118)">
+  <g data-k="m-grit">${ink('M-46 108Q0 96 48 108Q54 126 42 134Q0 124 -40 134Q-54 124 -46 108Z', '#fffbe6')}${thin('M-49 120Q0 110 51 120M-26 104v25M-4 102v25M18 102v26')}</g>
+  <g data-k="m-yell">${ink('M-54 96Q0 82 56 96Q68 132 36 152Q0 164 -36 152Q-66 130 -54 96Z', '#5a0f12')}${ink('M-30 148Q-18 124 4 132Q26 122 34 148Q0 162 -30 148Z', '#e8606a')}${c.yellExtra || ink('M-48 97Q0 84 50 97L46 112Q0 100 -44 112Z', '#fffbe6')}</g>
+  <g data-k="m-chew">${ink('M-48 104Q0 130 52 102Q44 142 2 144Q-38 142 -48 104Z', '#fffbe6')}${thin('M-40 120Q2 138 44 118M-20 118v18M2 122v20M24 118v18')}</g></g>`;
+const limb = (x1, y1, x2, y2, w1, w2) => { const l = Math.hypot(x2 - x1, y2 - y1) || 1, nx = -(y2 - y1) / l, ny = (x2 - x1) / l; return `M${x1 + nx * w1} ${y1 + ny * w1}L${x2 + nx * w2} ${y2 + ny * w2}L${x2 - nx * w2} ${y2 - ny * w2}L${x1 - nx * w1} ${y1 - ny * w1}Z`; };
+const restArm = (color) => skin('M-15 0C-29 -30 -3 -40 31 -24L107 -14L101 26L15 30Z') + ink('M-21 4C-37 -36 -3 -52 39 -30L33 32Z', color) + skin('M89 -18Q127 -30 149 -16L145 18Q115 32 91 26Z') + ['M127 -18q34 -8 46 8q-2 14 -44 8Z', 'M131 -8q42 -4 50 10q-4 14 -50 6Z', 'M127 4q40 0 46 12q-6 12 -48 4Z'].map((d) => `<g data-k="finger">${skin(d)}</g>`).join('');
+const FIST = skin('M-38 -2Q-36 -34 -2 -36Q48 -40 56 -8Q64 36 40 50Q2 62 -22 44Q-36 30 -38 -2Z') + thin('M-16 -32v34M6 -36v36M28 -34v34M-36 6Q-14 -2 12 6Q34 10 22 24Q-2 28 -26 20');
+const POINT = skin('M-40 4L-64 -74Q-58 -94 -40 -86L-8 -14Z') + FIST; // index finger on the thumb side, wagging
+const PITA = ink('M-55 -28Q-67 -66 -43 -62Q-31 -82 -17 -64Q1 -84 13 -62Q33 -78 41 -56Q61 -58 55 -28Z', '#4f9a35') + '<circle cx="-31" cy="-50" r="17" fill="#a85f28" class="ink"/><circle cx="5" cy="-54" r="17" fill="#c4762f" class="ink"/>' + ink('M23 -44l10 -38l12 3l-8 38Z', '#ffe14a') + '<circle cx="-11" cy="-38" r="9" fill="#d8301f" class="ink"/>' + ink('M-67 -34Q-1 -10 67 -38Q77 40 5 52Q-65 46 -67 -34Z', '#eec27c') + '<path d="M51 -28Q51 24 -13 50Q77 60 67 -38Z" fill="#cf9a50"/>' + thin('M-43 -4l8 4m16 14l8 2m20 -18l8 0') + skin('M23 24Q37 0 73 -4Q111 -4 107 24Q103 52 65 54Z') + skin('M21 -4q36 -4 44 8q0 12 -44 8ZM13 12q38 -2 48 8q-2 12 -48 6ZM15 28q36 0 46 8q-4 12 -44 4Z');
+
+function build(c, i) {
+  const h = c.head, sw = c.shoulder.w, sy = c.shoulder.y, e = c.elbow;
+  const mx = h.x + c.mouth.x * h.s, my = h.y + c.mouth.y * h.s, ps = .8 * c.arm + .14;
+  const px = mx + 34, py = my + 44 * ps, hx = px + 70 * ps, hy = py + 26 * ps;
+  const upper = (s) => `M${s * (sw - 34)} ${sy}C${s * (sw + 22)} ${sy + 4} ${s * (e + 34)} -70 ${s * (e + 26)} 18L${s * (e - 44)} 34L${s * (sw - 48)} ${sy * .4}Z`;
+  $('defs').insertAdjacentHTML('beforeend', `<clipPath id="h${i}"><path d="${c.headPath}"/></clipPath><clipPath id="b${i}"><path d="${c.body}"/></clipPath>` + c.eyes.map((q, n) => `<clipPath id="e${i}${n}"><ellipse cx="${q[0]}" cy="${q[1]}" rx="${q[2]}" ry="${q[3]}"/></clipPath>`).join(''));
+  const eye = (q, n) => `${shade(`M${q[0] - q[2] - 6} ${q[1]}Q${q[0]} ${q[1] + q[3] * 2.5} ${q[0] + q[2] + 6} ${q[1]}Z`)}${thin(`M${q[0] - q[2] + 2} ${q[1] + q[3] + 6}Q${q[0]} ${q[1] + q[3] * 1.5 + 8} ${q[0] + q[2] - 2} ${q[1] + q[3] + 5}`)}<ellipse cx="${q[0]}" cy="${q[1]}" rx="${q[2]}" ry="${q[3]}" fill="#fffef2"/><g clip-path="url(#e${i}${n})"><circle data-k="pupil" cx="${q[0]}" cy="${q[1]}" r="${c.pupil}" fill="#17130e"/><g data-k="veins">${thin(`M${q[0] + (n ? 1 : -1) * q[2]} ${q[1]}l${n ? -11 : 11} 4M${q[0] + (n ? 1 : -1) * q[2]} ${q[1] + 6}l${n ? -10 : 10} -2`, 'stroke:#d0392b;stroke-width:2')}</g><g data-k="lid">${skin(`M${q[0] - 50} ${q[1] - q[3] - 90}H${q[0] + 50}V${q[1] - q[3]}H${q[0] - 50}Z`)}</g></g><ellipse cx="${q[0]}" cy="${q[1]}" rx="${q[2]}" ry="${q[3]}" class="ink line"/>`;
+  $(c.id === 'cook' ? 'cook' : 'soldiers').insertAdjacentHTML('beforeend', `<g class="soldier" data-i="${i}"><g>
+    <g data-k="body">${ink(upper(-1), c.uni)}${ink(upper(1), c.uniDark)}<path d="${c.body}" fill="${c.uni}"/><g clip-path="url(#b${i})"><path d="M${sw * .45} -230Q${sw * .9} -60 ${sw * .4} 60H220V-230Z" fill="${c.uniDark}"/></g><path d="${c.body}" class="ink line"/>${shade(c.neck, 'ink')}${c.outfit(c)}</g>
+    ${[-1, 1].map((s) => `<g data-k="steam" data-s="${s}">${ink('M8 26q-20 4 -22 -14q-22 -2 -16 -22q-14 -22 12 -26q16 -16 28 4q18 8 8 26q8 22 -10 32Z', '#fff')}</g>`).join('')}
+    <g data-k="head"><g transform="translate(${h.x} ${h.y}) scale(${h.s})">
+      ${c.ears}<path d="${c.headPath}" class="skin"/><g clip-path="url(#h${i})">${c.under}</g><path d="${c.headPath}" class="ink line"/>${c.over}
+      ${c.eyes.map(eye).join('')}
+      <g data-k="mouth">${MOUTHS(c)}</g>
+      ${c.front && c.id !== 'cook' ? `<g data-k="front">${c.front}</g>` : ''}
+      <g data-k="nose"><path d="${c.nose}" class="skin ink"/>${shade(c.noseShade)}${thin(c.noseMore)}</g>
+      ${c.browAt.map((b, n) => `<g transform="translate(${b[0]} ${b[1]})"><g data-k="brow" data-n="${n}"><g transform="scale(${n ? -1 : 1} 1)">${ink(c.brow, c.browColor, 'style="stroke-width:3"')}</g></g></g>`).join('')}
+      <g data-k="hat">${c.hat}</g>${c.id === 'cook' ? c.front : ''}
+      <path data-k="sweat" class="ink" d="M${-c.eyes[0][2] + c.eyes[0][0] - 12} ${c.eyes[0][1] - 18}q-14 22 0 26q14 -4 0 -26Z" fill="#8fdcf5" style="stroke-width:3"/>
+      ${c.id === 'private' ? [-1, 1].map((s) => `<g data-k="tear" data-s="${s}">${ink(`M0 0q${s * 40} -30 ${s * 62} 34q${s * -22} -30 ${s * -58} -18Z`, '#8fdcf5', 'style="stroke-width:3"')}</g>`).join('') : ''}
+    </g></g></g></g>`);
+  $('handsLayer').insertAdjacentHTML('beforeend', `<g data-hands="${i}"><g>
+    <g data-k="left"><g transform="translate(${-e} 0) scale(${c.arm})">${restArm(c.uni)}${c.watch || ''}</g></g>
+    <g data-k="a-rest"><g transform="translate(${e} 0) scale(${-c.arm} ${c.arm})">${restArm(c.uniDark)}</g></g>
+    <g data-k="a-fist">${skin(limb(e, 10, e + 8, -118 * c.arm, 30 * c.arm, 22 * c.arm))}${ink(limb(e, 14, e + 4, -62 * c.arm, 40 * c.arm, 34 * c.arm), c.uniDark)}<g transform="translate(${e + 2} ${-150 * c.arm}) scale(${c.arm})">${c.id === 'officer' ? POINT : c.id === 'cook' ? LADLE + FIST : FIST}</g></g>
+    <g data-k="a-pita">${skin(limb(e, 10, hx, hy, 28 * c.arm, 18 * c.arm))}${ink(limb(e, 14, e + (hx - e) * .42, 14 + (hy - 14) * .42, 40 * c.arm, 30 * c.arm), c.uniDark)}<g transform="translate(${px} ${py}) scale(${ps})">${PITA}</g></g>
+  </g></g>`);
+  if (c.id === 'cook') return;
+  const mTop = { private: 178, combat: 176, nco: 214, officer: 178, commander: 300 }[c.id];
+  $('meters').insertAdjacentHTML('beforeend', `<g transform="translate(${c.x + { private: 152, combat: 140, nco: 152, officer: 132, commander: 178 }[c.id]} ${mTop})"><rect x="-5" y="-5" width="40" height="140" fill="#fffbd0" class="ink"/><rect width="30" height="130" fill="#fff"/><rect data-fill="${i}" width="30"/>${thin('M0 26H30M0 52H30M0 78H30M0 104H30M0 0H30V130H0Z')}</g>`);
+  const by = c.id === 'commander' ? 92 : 16;
+  $('bubbles').insertAdjacentHTML('beforeend', `<g data-bubble="${i}"><g transform="translate(${c.x} ${by})">${ink('M-150 34Q-150 4 -118 4H118Q150 4 150 34V52Q150 82 118 82H20L2 112L-14 82H-118Q-150 82 -150 52Z', '#fff')}<text data-say="${i}" x="0" y="53" text-anchor="middle" direction="rtl" font-family="Rubik, Arial" font-weight="900" font-size="28" fill="#14140f"></text></g></g>`);
+}
+CAST.forEach(build); build(COOK, CAST.length);
+
+// ---------------------------------------------------------------- food
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+$('stripes').setAttribute('d', Array.from({ length: 8 }, (_, i) => { const x = -10 + i * 196, y = 566 - i * 4.8; return `M${x} ${y}L${x + 94} ${y - 2.3}V${y + 29.7}L${x} ${y + 32}Z`; }).join(''));
+const TRAYS = [['פלאפל', 2], ['צ׳יפס', 1], ['סלט', 3], ['חומוס', 1]];
+$('trays').innerHTML = TRAYS.map(([name, n], i) => {
+  const x = 344 + i * 300, w = 258; let o = ink(`M${x + 8} 752H${x + w - 8}L${x + w} 910H${x}Z`, '#59595d'), p = '';
+  if (i === 0) for (let r = 0; r < 5; r += 1) for (let k = 0; k < 8; k += 1) { const a = x + 22 + k * 30 + (r % 2) * 10 + rnd() * 8, b = 756 + r * 31 - Math.sin(k / 7 * Math.PI) * 22; p += `<circle cx="${Math.min(a, x + w - 18)}" cy="${b}" r="20" fill="${['#a85f28', '#c4762f', '#8a4a20', '#e0942f'][Math.floor(rnd() * 4)]}" class="ink" style="stroke-width:3"/>${thin(`M${a - 8} ${b - 6}l6 5l-2 6m10 -2l4 4`)}`; }
+  if (i === 1) { p = ink(`M${x + 14} 900V770Q${x + w / 2} 716 ${x + w - 14} 770V900Z`, '#e0a91e'); for (let k = 0; k < 70; k += 1) { const u = rnd(), a = x + 34 + u * (w - 68), b = 742 + rnd() * 150 + Math.abs(u - .5) * 30; p += `<path transform="translate(${a} ${b}) rotate(${rnd() * 130 - 65})" d="M-7 -34H7V34H-7Z" fill="${['#ffe14a', '#ffd21f', '#fff08a'][k % 3]}" class="ink" style="stroke-width:3"/>`; } }
+  if (i === 2) { p = ink(`M${x + 14} 900V772Q${x + w / 2} 700 ${x + w - 14} 772V900Z`, '#2f7d22'); for (let k = 0; k < 75; k += 1) { const u = rnd(), a = x + 32 + u * (w - 64), b = 748 + rnd() * 146 + Math.abs(u - .5) * 34, red = k % 5 < 2; p += `<path transform="translate(${a} ${b}) rotate(${rnd() * 90})" d="${red ? 'M-12 -10L11 -12L13 10L-10 12Z' : 'M-15 0Q0 -17 16 0Q0 13 -15 0Z'}" fill="${red ? '#d8301f' : ['#4f9a35', '#1f5f18', '#6fb548'][k % 3]}" class="ink" style="stroke-width:2.5"/>`; } }
+  if (i === 3) p = ink(`M${x + 14} 900V774Q${x + 60} 744 ${x + 110} 752Q${x + 128} 724 ${x + 146} 750Q${x + 210} 742 ${x + w - 14} 774V900Z`, '#f0dca0') + `<path d="M${x + 50} 800Q${x + 130} 762 ${x + 206} 800Q${x + 200} 850 ${x + 130} 852Q${x + 58} 850 ${x + 50} 800Z" fill="#d9b95f" class="ink" style="stroke-width:3"/><path d="M${x + 78} 806Q${x + 130} 782 ${x + 180} 808Q${x + 150} 832 ${x + 96} 828Z" fill="#8fae2c"/>` + thin(`M${x + 34} 784q40 -24 80 -20M${x + 160} 770q40 2 66 20M${x + 36} 866q90 24 180 0`) + [[112, 806], [136, 814], [152, 800]].map((q) => `<circle cx="${x + q[0]}" cy="${q[1]}" r="9" fill="#e8c27a" class="ink" style="stroke-width:3"/>`).join('');
+  const f = x + 40;
+  $('defs').insertAdjacentHTML('beforeend', `<clipPath id="t${i}"><rect x="${x}" y="690" width="${w}" height="215"/></clipPath>`);
+  return `<g data-tray="${i}">` + o + `<g clip-path="url(#t${i})"><g data-food="${i}">${p}</g></g>` + `<path d="M${f} 850V800" stroke="#14140f" stroke-width="12" stroke-linecap="round"/><path d="M${f} 850V800" stroke="#7fd0d6" stroke-width="6"/>` + ink(`M${f - 46} 786L${f + 46} 778V836L${f - 46} 844Z`, '#fff') + `<text x="${f}" y="815" text-anchor="middle" font-family="Rubik, Arial" font-weight="900" font-size="29">${n}</text><text x="${f}" y="833" text-anchor="middle" font-family="Rubik, Arial" font-weight="700" font-size="15" data-flag="${i}">${name}</text></g>`;
+}).join('') + [0, 1, 2, 3, 4, 5].map((k) => `<g transform="translate(${1590 + (k % 2) * 8} ${-k * 23})">${ink('M0 868Q-2 836 88 834Q184 836 186 868Q178 900 92 900Q8 900 0 868Z', '#eec27c')}<path d="M12 880Q92 900 174 874Q160 896 92 896Q26 896 12 880Z" fill="#cf9a50"/>${thin('M60 850q16 -5 30 0')}</g>`).join('');
+
+// ---------------------------------------------------------------- animation
+const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], k)))})`;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, q = reduced ? 0 : 1;
+const TARGET = { calm: 12, annoyed: 58, furious: 100, happy: 0 };
+const actor = (c, i) => {
+  const root = document.querySelector(`[data-i="${i}"]`), hands = document.querySelector(`[data-hands="${i}"]`), map = {};
+  [root, hands].forEach((r) => r.querySelectorAll('[data-k]').forEach((e) => (map[e.dataset.k] ||= []).push(e)));
+  const set = (k, v, a = 'transform') => map[k]?.forEach((e) => e.setAttribute(a, v));
+  const s = { c, i, root, hands, map, set, anger: 8, joy: 0, mood: '', popT: 0, servedAt: -99, clock: i * 4.5, skins: [...root.querySelectorAll('.skin'), ...hands.querySelectorAll('.skin')], shades: [...root.querySelectorAll('.shade')], fill: document.querySelector(`[data-fill="${i}"]`), bubble: document.querySelector(`[data-bubble="${i}"]`), say: document.querySelector(`[data-say="${i}"]`) };
+  return s;
+};
+const squad = CAST.map(actor), cook = actor(COOK, CAST.length);
+squad.forEach((s) => s.root.addEventListener('click', () => { s.servedAt = performance.now() / 1000; }));
+let mode = 'auto', start = 0, last = 0, look = null;
+function setMode(m) { mode = m; squad.forEach((s) => { s.servedAt = -99; }); document.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mood === m)); }
+document.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mood)));
+$('stage').addEventListener('pointermove', (e) => { const r = $('stage').getBoundingClientRect(); look = { x: (e.clientX - r.left) / r.width * 1960, y: (e.clientY - r.top) / r.height * 900 }; });
+$('stage').addEventListener('pointerleave', () => { look = null; });
+
+function animate(s, t, dt, slam) {
+  const { c, set, i } = s, id = c.id;
+  let mood = mode;
+  if (mode === 'auto') { s.clock += dt; const p = s.clock % 19; mood = p < 5 ? 'calm' : p < 10 ? 'annoyed' : p < 14 ? 'furious' : 'happy'; }
+  if (id === 'cook') mood = t < kitchen.awakeUntil ? 'annoyed' : 'calm';
+  if (t - s.servedAt < 5) { mood = 'happy'; s.clock = 0; }
+  s.anger = lerp(s.anger, TARGET[mood], 1 - Math.exp(-dt * (mood === 'happy' ? 5 : 2))); s.joy = lerp(s.joy, mood === 'happy' ? 1 : 0, 1 - Math.exp(-dt * 7));
+  if (mood !== s.mood) { s.mood = mood; s.popT = t; if (s.say) s.say.textContent = c.lines[mood]; }
+  const a = s.anger / 100, joy = s.joy, rage = clamp((a - .65) / .35), w = c.speed, ph = i * 1.7;
+
+  s.skins.forEach((e) => e.setAttribute('fill', mix(c.skin, c.hot, rage * .95 + a * .05)));
+  s.shades.forEach((e) => e.setAttribute('fill', mix(c.dark, c.hot.map((v) => v * .74), rage * .95 + a * .05)));
+
+  // Each rank walks differently: the private shuffles, the fighter stomps, the officer glides, the commander waddles.
+  const walk = id === 'cook' ? 1 : clamp((t - start - i * .3) / 3.4), wx = (1 - walk) * (2200 - c.x) * q, moving = walk < 1 ? q : 0;
+  const gait = { private: [13, 9, 2], combat: [7, 20, 3], nco: [7.5, 12, 3.5], officer: [9, 5, .6], commander: [6, 12, 6], cook: [1, 0, 0] }[id];
+  const step = Math.abs(Math.sin(t * gait[0])) * gait[1] * moving, roll = Math.sin(t * gait[0]) * gait[2] * moving;
+  const fear = id === 'private' && mood !== 'happy' ? Math.sin(t * 38) * 1.4 * q : 0;
+  const shake = rage * Math.sin(t * 46 + ph) * 3.5 * q + fear, hop = joy * Math.abs(Math.sin(t * 5.5 * w + ph)) * (id === 'officer' ? 2 : 9) * q + slam * 5;
+  const breath = Math.sin(t * lerp(2, 7, rage) * w + ph) * q;
+  s.root.setAttribute('transform', `translate(${c.x + wx + shake} ${690 - step - hop}) rotate(${roll})`);
+  s.hands.setAttribute('transform', `translate(${c.x + wx} ${690 - step})`);
+  const swell = id === 'commander' ? .07 : .03;
+  set('body', `translate(0 50) scale(${1 + breath * .012 + rage * swell} ${1 + breath * .016 + rage * swell * .5}) translate(0 -50)`);
+  const pop = Math.exp(-(t - s.popT) * 5) * Math.cos((t - s.popT) * 18) * q;
+  const idle = { private: Math.sin(t * 1.9) * 6, combat: Math.sin(t * .7) * 5 + 3, nco: Math.sin(t * .8) * 4, officer: 0, commander: Math.sin(t * .9) * 3, cook: -11 + Math.sin(t * 1.1) * 4 }[id];
+  const tilt = (mood === 'calm' ? idle : Math.sin(t * 5.5 * w) * 4 * joy) * q, hy = c.head.y + 130 * c.head.s;
+  set('head', `translate(0 ${breath * 3 - pop * 12}) translate(0 ${hy}) rotate(${tilt}) scale(${1 + pop * .05 + rage * .05} ${1 - pop * .07 + rage * .05}) translate(0 ${-hy})`);
+
+  // Eyes, brows, mouth, nose
+  const blink = !reduced && ((t + ph) % (id === 'private' ? 2.1 : 3.9) < .13) && rage < .5 ? 1 : 0;
+  const lid = Math.max(blink, lerp(c.lidCalm, 0, clamp(a * 1.5 - .1)) * (1 - joy) + joy * .62);
+  s.map.lid.forEach((e, n) => e.setAttribute('transform', `translate(0 ${lid * c.eyes[n][3] * 2})`));
+  const dart = id === 'private' ? [Math.sign(Math.sin(t * 2.3)) * .8, .2] : id === 'officer' && mood === 'annoyed' ? [-.5, 1] : [Math.sin(t * .6 + ph) * .5, .5];
+  const eyesTo = look ? [clamp((look.x - c.x) / 260, -1, 1), clamp((look.y - 690 - c.head.y) / 260, -1, 1)] : dart;
+  s.map.pupil.forEach((e, n) => { e.setAttribute('transform', `translate(${eyesTo[0] * c.eyes[n][2] * .5 * (1 - rage)} ${eyesTo[1] * c.eyes[n][3] * .45 * (1 - rage)})`); e.setAttribute('r', lerp(c.pupil, c.pupil * .6, rage)); });
+  s.map.brow.forEach((e, n) => { const d = n ? -1 : 1; e.setAttribute('transform', `translate(0 ${lerp(0, c.browDrop, a) - joy * 12 + rage * Math.sin(t * 30 + n) * 2 * q - (n && id === 'officer' && mood !== 'happy' ? 5 * (1 - a) : 0)}) rotate(${d * (lerp(c.browCalm, c.browMad, a) * (1 - joy) - 8 * joy)})`); });
+  const mouth = id === 'cook' ? (mood === 'calm' ? 'bored' : 'chew') : { calm: 'bored', annoyed: 'grit', furious: 'yell', happy: 'chew' }[mood];
+  ['bored', 'grit', 'yell', 'chew'].forEach((m) => set(`m-${m}`, m === mouth ? 'visible' : 'hidden', 'visibility'));
+  set('m-yell', `translate(0 92) scale(1 ${.8 + Math.abs(Math.sin(t * 11 * w + ph)) * .3 * q}) translate(0 -92)`);
+  set('m-chew', `translate(${Math.sin(t * 9 * w) * 5 * joy * q} ${Math.abs(Math.sin(t * 9 * w)) * 5 * q})`);
+  set('nose', `translate(0 -30) scale(${1 + rage * .08 * (1 + Math.sin(t * 9) * q)} 1) translate(0 30)`);
+  set('veins', rage, 'opacity');
+  set('sweat', (a > .4 || id === 'private') && joy < .2 && id !== 'cook' ? 1 : 0, 'opacity'); set('sweat', `translate(0 ${((t * 34 + i * 20) % 60) * q})`);
+
+  // Signature reactions: the helmet rattles, the commander's beret blows off, the private cries.
+  const hat = { private: `rotate(${Math.sin(t * 38) * rage * 3 * q})`, combat: `translate(0 ${-slam * 26}) rotate(${slam * 5 + (mood === 'calm' ? Math.sin(t * .7) * 2 * q : 0)})`, nco: '', officer: '', cook: '', commander: `translate(0 ${-rage * (16 + Math.abs(Math.sin(t * 8)) * 20 * q)}) rotate(${rage * Math.sin(t * 16) * 5 * q})` }[id];
+  set('hat', hat);
+  s.map.tear?.forEach((e) => { const d = +e.dataset.s, k = reduced ? .6 : (t * 2.4 + (d > 0 ? .5 : 0)) % 1; e.setAttribute('opacity', rage > .3 ? 1 : 0); e.setAttribute('transform', `translate(${d * 46} -22) scale(${.5 + k * .9})`); });
+  s.map.steam.forEach((e) => { const d = +e.dataset.s, k = reduced ? .4 : (t * 1.5 + (d > 0 ? .3 : 0) + i * .2) % 1, ex = { private: 138, combat: 96, nco: 142, officer: 100, commander: 152, cook: 0 }[id]; e.setAttribute('opacity', rage > .4 && id !== 'private' ? 1 - k * k : 0); e.setAttribute('transform', `translate(${d * (ex + k * 30)} ${c.head.y - 20 - k * 60}) scale(${d * (.35 + k * .65)} ${.35 + k * .65})`); });
+
+  if (id === 'nco') set('front', `translate(0 ${mood === 'furious' ? -5 - Math.abs(Math.sin(t * 11 * w + ph)) * 5 * q : mood === 'happy' ? Math.sin(t * 9) * 3 * q : 0}) rotate(${mood === 'annoyed' ? Math.sin(t * 13) * 2.5 * q : 0} 0 80)`);
+  if (id === 'cook') { const size = mood === 'calm' ? .55 + .45 * Math.sin(t * 1.6) * q : 0; set('snore', `translate(-18 36) scale(${Math.max(.01, size)}) translate(18 -36)`); set('snore', size > .05 ? 'visible' : 'hidden', 'visibility'); }
+
+  // Arms
+  const arm = id === 'cook' ? (mood === 'calm' ? 'rest' : 'fist') : { calm: 'rest', annoyed: 'rest', furious: 'fist', happy: 'pita' }[mood];
+  ['rest', 'fist', 'pita'].forEach((m) => set(`a-${m}`, m === arm ? 'visible' : 'hidden', 'visibility'));
+  const e = c.elbow, swing = clamp(1 - (t - kitchen.tossAt) / .45), pound = id === 'cook' ? `rotate(${Math.sin(t * 3) * 3 * q + Math.sin(swing * Math.PI) * 48 * q} ${e} 10)` : id === 'combat' ? `rotate(${(1 - slam) * -8 - slam * 34} ${e} 10)` : id === 'officer' ? `rotate(${Math.sin(t * 9) * 7 * q} ${e} 10)` : `rotate(${Math.sin(t * 13 * w) * 9 * q} ${e} 10)`;
+  set('a-fist', pound); set('a-pita', `rotate(${(-1 + Math.sin(t * 2.6 * w + ph) * 3) * q} ${e} 10)`);
+  const tap = (mood === 'annoyed' ? 13 : 5) * w; s.map.finger.forEach((f, n) => f.setAttribute('transform', `rotate(${-Math.max(0, Math.sin(t * tap - n * .9)) * 13 * q} 128 0)`));
+
+  if (!s.fill) return;
+  const h = 130 * clamp(a); s.fill.setAttribute('y', 130 - h); s.fill.setAttribute('height', h); s.fill.setAttribute('fill', a < .5 ? mix([76, 160, 30], [222, 160, 30], a * 2) : mix([222, 160, 30], [200, 30, 20], a * 2 - 1));
+  const grow = clamp(1 + pop * .15 - Math.exp(-(t - s.popT) * 12), .01, 1.2);
+  s.bubble.setAttribute('visibility', moving ? 'hidden' : 'visible');
+  const oy = id === 'commander' ? 204 : 128; s.bubble.setAttribute('transform', `translate(${c.x} ${oy}) scale(${grow}) rotate(${rage * Math.sin(t * 30) * 1.2 * q}) translate(${-c.x} ${-oy})`);
+}
+// ---------------------------------------------------------------- kitchen: click the worker, then a dish, to refill a tray by 25%
+const kitchen = { awakeUntil: 0, tossAt: -9, handsOffUntil: 0, demoAt: 0, stock: [60, 100, 35, 80], shown: [60, 100, 35, 80], flying: [] };
+const PIECES = [
+  (k) => `<circle r="16" fill="${k % 2 ? '#a85f28' : '#c4762f'}" class="ink"/>`,
+  (k) => ink('M-6 -28H6V28H-6Z', k % 2 ? '#ffe14a' : '#ffd21f'),
+  (k) => ink('M-12 -10L11 -12L13 10L-10 12Z', k % 2 ? '#d8301f' : '#4f9a35'),
+  () => ink('M-18 2Q-10 -18 4 -12Q22 -12 18 4Q10 18 -4 12Q-18 14 -18 2Z', '#f0dca0'),
+];
+$('dishes').innerHTML = `<g id="kitchenHint">${ink('M14 776H286V862H14Z', '#fffbd0')}<text x="150" y="812" text-anchor="middle" direction="rtl" font-family="Rubik, Arial" font-weight="900" font-size="25">לחצו על התורן</text><text x="150" y="844" text-anchor="middle" direction="rtl" font-family="Rubik, Arial" font-weight="700" font-size="21">כדי למלא מגשים</text></g><g id="dishGrid" visibility="hidden">` + TRAYS.map(([name], i) => {
+  const x = 8 + (i % 2) * 146, y = 738 + Math.floor(i / 2) * 80;
+  return `<g data-dish="${i}" transform="translate(${x} ${y})">${ink('M0 0H138V74H0Z', '#d5dada')}${ink('M8 8H62V48H8Z', '#59595d')}<g transform="translate(26 30) scale(.8)">${PIECES[i](0)}</g><g transform="translate(44 30) scale(.8)">${PIECES[i](1)}</g><text x="100" y="30" text-anchor="middle" direction="rtl" font-family="Rubik, Arial" font-weight="900" font-size="19">${name}</text><text data-pct="${i}" x="100" y="51" text-anchor="middle" direction="ltr" font-family="Rubik, Arial" font-weight="900" font-size="18"></text><rect x="8" y="56" width="122" height="11" fill="#fff" class="ink" style="stroke-width:2.5"/><rect data-level="${i}" x="9" y="57" width="0" height="9"/></g>`;
+}).join('') + '</g>';
+$('bubbles').insertAdjacentHTML('beforeend', `${ink('M14 44Q14 14 44 14H256Q286 14 286 44V60Q286 90 256 90H170L150 112L136 90H44Q14 90 14 60Z', '#fff')}<text id="cookSay" x="150" y="62" text-anchor="middle" direction="rtl" font-family="Rubik, Arial" font-weight="900" font-size="27" fill="#14140f"></text>`);
+const now = () => performance.now() / 1000;
+function wake(seconds = 7) { kitchen.awakeUntil = now() + seconds; }
+function refill(i) {
+  wake();
+  if (kitchen.stock[i] >= 100) return;
+  kitchen.tossAt = now(); kitchen.stock[i] = Math.min(100, kitchen.stock[i] + 25);
+  cook.map.scoop[0].innerHTML = PIECES[i](0) ? `<g transform="translate(-12 -142)">${PIECES[i](0)}</g><g transform="translate(16 -144)">${PIECES[i](1)}</g>` : '';
+  const x = 344 + i * 300 + 129;
+  for (let k = 0; k < 6; k += 1) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = PIECES[i](k); g.setAttribute('visibility', 'hidden'); $('toss').appendChild(g);
+    kitchen.flying.push({ g, i, at: now() + .12 + k * .05, x: x + (k - 2.5) * 30, last: k === 5, spin: 200 + k * 90 });
+  }
+}
+function take(i) { if (kitchen.stock[i] > 0) kitchen.stock[i] = kitchen.shown[i] = Math.max(0, kitchen.stock[i] - 10); }
+const handsOff = () => { kitchen.handsOffUntil = now() + 20; };
+cook.root.addEventListener('click', () => { handsOff(); wake(); });
+document.querySelectorAll('[data-dish]').forEach((e) => e.addEventListener('click', () => { handsOff(); refill(+e.dataset.dish); }));
+document.querySelectorAll('[data-tray]').forEach((e) => e.addEventListener('click', () => { handsOff(); take(+e.dataset.tray); }));
+const foods = TRAYS.map((_, i) => document.querySelector(`[data-food="${i}"]`)), flagsText = TRAYS.map((_, i) => document.querySelector(`[data-flag="${i}"]`)), pct = TRAYS.map((_, i) => document.querySelector(`[data-pct="${i}"]`)), level = TRAYS.map((_, i) => document.querySelector(`[data-level="${i}"]`));
+function stepKitchen(t, dt) {
+  if (mode === 'auto' && t > kitchen.handsOffUntil && t > kitchen.demoAt && t - start > 5) { // self-running demo until someone clicks
+    const low = kitchen.stock.indexOf(Math.min(...kitchen.stock));
+    if (kitchen.stock[low] <= 30) { if (t > kitchen.awakeUntil) { wake(4); kitchen.demoAt = t + 1; } else { refill(low); kitchen.demoAt = t + 1.3; } } else { take(Math.floor(Math.random() * 4)); kitchen.demoAt = t + 1.1; }
+  }
+  kitchen.flying = kitchen.flying.filter((f) => {
+    const k = (t - f.at) / .7; if (k < 0) return true;
+    if (k >= 1) { f.g.remove(); if (f.last) kitchen.shown[f.i] = kitchen.stock[f.i]; return false; }
+    f.g.setAttribute('visibility', 'visible'); f.g.setAttribute('transform', `translate(${lerp(290, f.x, k)} ${lerp(440, 770, k) - Math.sin(k * Math.PI) * 230}) rotate(${k * f.spin})`); return true;
+  });
+  const awake = t < kitchen.awakeUntil;
+  $('dishGrid').setAttribute('visibility', awake ? 'visible' : 'hidden'); $('kitchenHint').setAttribute('visibility', awake ? 'hidden' : 'visible');
+  $('cookSay').textContent = !awake ? 'חררר... פששש...' : t - kitchen.tossAt < 1.5 ? 'קח, קח, יש עוד' : 'מה? מי? לא ישנתי!';
+  foods.forEach((f, i) => {
+    f.level = lerp(f.level ?? kitchen.shown[i], kitchen.shown[i], 1 - Math.exp(-dt * 10));
+    f.setAttribute('transform', `translate(0 ${(1 - f.level / 100) * 135})`); f.setAttribute('visibility', f.level < 2 ? 'hidden' : 'visible');
+    const p = kitchen.shown[i], low = p <= 25; flagsText[i].textContent = p ? TRAYS[i][0] : 'ריק!'; flagsText[i].setAttribute('fill', p ? '#14140f' : '#cf2a1e');
+    pct[i].textContent = `${p}%`; level[i].setAttribute('width', 120 * p / 100); level[i].setAttribute('fill', low ? '#cf2a1e' : '#4c9f1e');
+  });
+}
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.05, t - last); last = t; if (!start) start = t;
+  const beat = (t * 1.7) % 1, fighter = squad[1], slamNow = fighter.mood === 'furious' && q ? Math.exp(-beat * 7) : 0; // the fighter pounds the counter
+  squad.forEach((s) => animate(s, t, dt, s === fighter ? slamNow : slamNow * .35));
+  animate(cook, t, dt, slamNow * .2); stepKitchen(t, dt);
+  $('counter').setAttribute('transform', `translate(0 ${slamNow * 4})`);
+  $('jeep').setAttribute('transform', `translate(${-300 + ((t * 95) % 2100) * q} ${Math.sin(t * 16) * 2 * q})`);
+  if (!reduced) boil(t);
+  requestAnimationFrame(frame);
+}
+// Hand-drawn line: every outline is bent once by a smooth noise field, in three slightly different versions.
+// Swapping the versions a few times a second gives the "boiling" cartoon line without a costly live filter.
+const bend = (x, y, v) => [Math.sin(x * .071 + y * .043 + v * 1.9) * 1.1 + Math.sin(y * .128 - x * .03 + v) * .8, Math.sin(y * .067 - x * .049 + v * 2.3) * 1.1 + Math.sin(x * .119 + y * .02 + v) * .8];
+function drawnVersions(path, count) {
+  const d = path.getAttribute('d');
+  if (!d || /m/.test(d)) return null; // small detail strokes with relative jumps stay as they are
+  const out = Array.from({ length: count }, () => '');
+  for (const part of d.match(/M[^M]+/g) || []) {
+    path.setAttribute('d', part);
+    const len = path.getTotalLength(), n = Math.max(2, Math.ceil(len / 5)), closed = /z\s*$/i.test(part);
+    for (let k = 0; k <= n; k += 1) {
+      const p = path.getPointAtLength(len * k / n);
+      for (let v = 0; v < count; v += 1) { const b = bend(p.x, p.y, v * .55); out[v] += `${k ? 'L' : 'M'}${(p.x + b[0]).toFixed(1)} ${(p.y + b[1]).toFixed(1)}`; }
+    }
+    if (closed) out.forEach((_, v) => { out[v] += 'Z'; });
+  }
+  path.setAttribute('d', out[0]);
+  return out;
+}
+const living = [...squad, cook].map((s) => [...s.root.querySelectorAll('path'), ...s.hands.querySelectorAll('path')].map((e) => ({ e, v: drawnVersions(e, 3) })).filter((o) => o.v));
+document.querySelectorAll('#stage path').forEach((e) => { if (!e.closest('.soldier,#handsLayer')) drawnVersions(e, 1); });
+const drawn = living.map(() => 0);
+function boil(t) { living.forEach((list, i) => { const v = Math.floor(t * 5 + i * .25) % 3; if (v === drawn[i]) return; drawn[i] = v; list.forEach((o) => o.e.setAttribute('d', o.v[v])); }); }
+setMode('auto'); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

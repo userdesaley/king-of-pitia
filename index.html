@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#263126" />
+  <title>מלך הפיתיה • בסיס צבאי</title>
+  <meta name="application-name" content="מלך הפיתיה" />
+  <meta name="description" content="מלך הפיתיה — סימולטור דוכן פלאפל בבסיס צבאי. פיתה אחת, ארבעה מגשים ובסיס שלם שמחכה." />
+  <link rel="icon" href="./favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/branding/icon-32.png" />
+  <link rel="apple-touch-icon" href="./assets/branding/icon-180.png" />
+  <link rel="manifest" href="./site.webmanifest" />
+  <link rel="stylesheet" href="./style.css" />
+  <!-- Fonts (Rubik, Barlow Condensed) are stored locally in assets/fonts/. Run setup_offline.py once to download them. -->
+  <link rel="stylesheet" href="./assets/fonts/fonts.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game-shell">
+    <div id="stage-wrap">
+      <canvas id="game-canvas" aria-label="משחק מלך הפלאפל"></canvas>
+
+      <section id="start-screen" class="screen visible">
+        <div class="title-card panel">
+          <div class="eyebrow">בסיס צבאי • דוכן פלאפל</div>
+          <h1>מלך הפיתיה</h1>
+          <div class="hebrew-title" dir="rtl">העם צועד על קיבתו</div>
+          <p class="subtitle">פיתה אחת. ארבעה מגשים. בסיס שלם שמחכה.</p>
+          <button id="start-button" class="button button-primary large">התחלת משחק</button>
+          <button id="help-button" class="button button-light help-open">איך משחקים?</button>
+          <div class="controls-note">הרימו פיתה • השלימו את המתכון • בחרו לקוח להגשה • P: השהיה</div>
+        </div>
+        <aside class="score-card panel">
+          <h2>עשרת השיאים</h2>
+          <div id="start-score-list" class="score-list"></div>
+          <div id="storage-notice" class="storage-notice"></div>
+        </aside>
+      </section>
+
+      <section id="game-hud" class="game-hud hidden">
+        <header class="topbar panel">
+          <div class="brand-mark"><img src="./assets/branding/icon-48.png" alt="" /><span>מלך הפיתיה - כי מגיע פיתה לכל חייל</span></div>
+          <div class="stat"><small>ניקוד</small><strong id="score-value">0</strong></div>
+          <div class="stat"><small>רמת קושי</small><strong id="difficulty-value">רמה 1</strong></div>
+          <div class="topbar-controls">
+            <button id="pause-button" class="button button-ghost pause-button" type="button" aria-label="עצירת משחק" title="עצירת משחק (P)">Ⅱ</button>
+            <button id="ambience-button" class="button button-ghost ambience-button is-active" type="button" aria-pressed="true" aria-label="השתקת מוזיקת רקע" title="מוזיקת רקע: הפעלה / השתקה"><span class="note-icon" aria-hidden="true">♪</span></button>
+          </div>
+        </header>
+
+        <div class="order-panel panel">
+          <div class="order-heading">
+            <div>
+              <span class="micro-label">לקוחות ממתינים • מד הכעס הגבוה ביותר</span>
+              <strong id="customer-name">0 לקוחות ממתינים</strong>
+            </div>
+            <div class="anger-wrap">
+              <span class="micro-label">כעס</span>
+              <div class="anger-track"><div id="anger-fill" class="anger-fill"></div></div>
+              <strong id="anger-number">0%</strong>
+            </div>
+          </div>
+          <div class="assembly-line">
+            <div class="assembly-caption"><span>הפיתה שלכם</span><span id="assembly-status">טרם התחלתם</span></div>
+            <div id="assembly-items" class="assembly-items"></div>
+          </div>
+        </div>
+
+        <div class="station-hint panel" id="station-hint">לחצו על ערימת הפיתות כדי להרים פיתה.</div>
+        <div class="ingredient-dock panel hidden">
+          <div class="dock-heading">
+            <span>מגשי רכיבים</span>
+            <span class="dock-subheading">לחצו על מגש כדי להוסיף יחידה לפיתה</span>
+          </div>
+          <div id="ingredient-buttons" class="ingredient-buttons"></div>
+        </div>
+
+        <div id="worker-panel" class="worker-panel panel hidden">
+          <div class="dock-heading">תורן מטבח — לחץ על המגשים למילוי </div>
+          <div id="worker-ingredients" class="worker-ingredients"></div>
+        </div>
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      </section>
+
+      <section id="help-screen" class="screen hidden">
+        <div id="help-card" class="help-card panel">
+          <div class="eyebrow">פקל הוראות לחייל החדש</div>
+          <h2>איך משחקים?</h2>
+          <p class="help-goal"><b>המטרה:</b> להכין פיתות ולהגיש אותן לחיילים לפני שהם מתעצבנים. לכל חייל יש מד עצבנות. <b>אם מד של חייל אחד מתמלא, המשחק נגמר.</b> כל הגשה מוסיפה נקודות, והמטרה היא להגיע לניקוד הכי גבוה.</p>
+
+          <h3 class="help-heading">כך מגישים פיתה (ארבעה צעדים)</h3>
+          <ol class="help-steps">
+            <li><b>הרימו פיתה.</b> לחצו על <em>ערימת הפיתות</em> (למטה מימין). הפיתה עולה לצלחת ההרכבה.</li>
+            <li><b>קראו את השלטים.</b> על כל מגש יש שלט עם מספר: כמה יחידות עוד מהמגש צריך להוסיף לפיתה. המתכון נבחר אקראית והוא משותף לכל החיילים.</li>
+            <li><b>הוסיפו רכיבים.</b> לחצו על המגשים (פלאפל, צ׳יפס, סלט, חומוס) עד שכל המספרים הופכים ל־0 והשלטים ירוקים. אל תוסיפו יותר מהנדרש: כל הוספה מיותרת מורידה נקודות.</li>
+            <li><b>הגישו.</b> כשהפיתה מוכנה, לחצו על <em>אחד החיילים</em> אחרי ההגשה מתקבל מתכון חדש.</li>
+          </ol>
+
+          <h3 class="help-heading">מה עוד יש בדוכן?</h3>
+          <div class="help-gear">
+            <div><h3>👨‍🍳 עובד המטבח</h3><p>כשמגש מתרוקן יופיע שלט אדום, לחצו על העובד משמאל, ואז על המגש שרוצים למלא. כל לחיצה ממלאת 25% מהכמות.</p></div>
+            <div><h3>🐱 חתול + 🥄 מרית</h3><p>מרמה 2 מופיע חתול על <b>מגש אחד</b> ואוכל ממנו. הוא לא נעצר לבד! לחצו על <em>המרית</em> (על הקיר, משמאל למגשים) כדי לגרש אותו, ותראו "קישטה!". הוא חוזר מדי פעם, ויותר בתדירות ככל שהרמה עולה.</p></div>
+            <div><h3>📻 טייפ צבאי</h3><p>ניתן לשימוש לאחר צבירה של <b>100 נקודות</b> חדשות. הטייפ מאפס את כל מדי הכעס ומקפיא אותם ל־10 שניות, בזמן שהמנגינה מנגנת.</p></div>
+            <div><h3>🎙️ מכשיר קשר</h3><p>עולה <b>60 נקודות</b> (יופיע <b>-60</b> על המכשיר). המכשיר קשר מבריח את החיילים למסדר ומלחיץ את החתול. החיילים יחזרו מהמסדר עם אותו מד עצבנות.</p></div>
+          </div>
+
+          <h3 class="help-heading">ניקוד</h3>
+          <ul class="help-score">
+            <li><b>+1</b> על כל רכיב נדרש שהוספתם</li>
+            <li><b>+5</b> על כל הגשה</li>
+            <li class="bad"><b>-5</b> על כל רכיב מיותר</li>
+            <li class="bad"><b>-60</b> על שימוש במכשיר הקשר</li>
+          </ul>
+
+          <h3 class="help-heading">כדאי לדעת</h3>
+          <p class="help-tip">• <b>דרגות:</b> ככל שהדרגה גבוהה יותר החייל פחות סבלני. מהסבלני ביותר לפחות סבלני: חייל, לוחם, נגד, קצין, ומפקד הבסיס כועס הכי מהר.<br>• <b>רמות:</b> ככל שמגישים יותר, הרמה עולה: יותר חיילים, מנות גדולות יותר וחתולים תכופים יותר. אם אתם איטיים, חייל נוסף מצטרף.<br>• <b>השהיה:</b> מקש <b>P</b> או <b>Esc</b>.</p>
+          <button id="help-close-button" class="button button-primary large">הבנתי, מתחילים!</button>
+        </div>
+      </section>
+
+      <section id="pause-screen" class="screen hidden">
+        <div class="modal-card panel">
+          <div class="eyebrow">המשחק בהשהיה</div>
+          <h2>השהיה</h2>
+          <button id="resume-button" class="button button-primary large">המשך משחק</button>
+          <button id="pause-help-button" class="button button-light large">הוראות</button>
+          <button id="quit-button" class="button button-light large">חזרה לתפריט</button>
+          <div class="controls-note">לחצו P כדי להמשיך</div>
+        </div>
+      </section>
+
+      <section id="jail-screen" class="screen hidden">
+        <div class="jail-banner panel">
+          <div class="eyebrow">משטרה צבאית • מפקדת הבסיס</div>
+          <h2 id="jail-title">אתם באים איתנו!</h2>
+          <p id="jail-caption">למפקד הבסיס נמאס.</p>
+          <div class="jail-countdown"><span id="jail-countdown-fill"></span></div>
+        </div>
+      </section>
+
+      <section id="name-screen" class="screen hidden">
+        <div class="modal-card panel name-card">
+          <div class="eyebrow">המשמרת הסתיימה</div>
+          <h2>המשחק הסתיים</h2>
+          <p class="jail-copy">אתם בדרך לכלא.</p>
+          <div class="final-score"><small>ניקוד סופי</small><strong id="final-score">0</strong></div>
+          <label for="player-name">הכניסו את שמכם</label>
+          <div class="name-row"><input id="player-name" type="text" maxlength="12" autocomplete="off" placeholder="עד 12 תווים" /><button id="save-score-button" class="button button-primary">שמירה</button></div>
+          <div id="name-error" class="form-error"></div>
+        </div>
+      </section>
+
+      <section id="results-screen" class="screen hidden">
+        <div class="results-card panel">
+          <div class="eyebrow">דוח סיכום</div>
+          <h2>עשרת השיאים</h2>
+          <div id="results-score-list" class="score-list large-list"></div>
+          <button id="play-again-button" class="button button-primary large">משחק חדש</button>
+          <button id="menu-button" class="button button-light">תפריט ראשי</button>
+        </div>
+      </section>
+
+      <div id="tape-flash" class="tape-flash hidden" role="status"></div>
+      <div id="mobile-help" class="mobile-help">הרימו פיתה • השלימו מתכון • הגישו לכל לקוח</div>
+    </div>
+  </main>
+  <div id="load-error" dir="rtl" style="position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;background:#1d261d;color:#f8f1d9;font:600 18px/1.7 Arial,sans-serif;text-align:center;padding:24px">
+    <div><b style="color:#ffdf48;font-size:26px">חסרים קבצים מקומיים</b><br>המשחק עובד אופליין, אבל קובץ Three.js עדיין לא נמצא בתיקייה <code dir="ltr">vendor/three/</code>.<br>הריצו פעם אחת (עם אינטרנט): <code dir="ltr">python setup_offline.py</code><br>ואז הפעילו את המשחק עם: <code dir="ltr">python run_game.py</code></div>
+  </div>
+  <script type="module" src="./src/main.js" onerror="var e=document.getElementById('load-error');e.style.display='flex'"></script>
+</body>
+</html>

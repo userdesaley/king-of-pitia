@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מלך הפיתיה • דוגמת סגנון</title>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #2c3327; font-family: Rubik, Arial, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
+  svg { display: block; width: min(100%, calc((100vh - 90px) * 1.4118)); border: 4px solid #14140f; background: #9fd4e6; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  button { font: 700 16px Rubik, Arial, sans-serif; padding: 10px 16px; border: 3px solid #14140f; background: #fffbd0; color: #14140f; cursor: pointer; }
+  button[aria-pressed="true"] { background: #ffd83a; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .ink { stroke: #14140f; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+  .thin { stroke: #14140f; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+  #soldier { cursor: pointer; }
+</style>
+</head>
+<body>
+<svg viewBox="0 0 960 680" role="img" aria-label="נגד בסגנון קריקטורה ממתין בדוכן הפלאפל" direction="ltr">
+  <defs>
+    <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence id="noise" type="fractalNoise" baseFrequency=".022" numOctaves="2" seed="1" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="5" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <path id="headShape" d="M-76 -122C-94 -66 -84 -24 -112 36C-140 100 -98 152 -34 160C-4 170 40 168 74 153C130 128 132 78 110 32C90 -14 96 -66 80 -122Z"/>
+    <clipPath id="headClip"><use href="#headShape"/></clipPath>
+    <path id="bodyShape" d="M300 600C278 520 296 420 392 384L568 384C664 420 684 520 660 600Z"/>
+    <clipPath id="bodyClip"><use href="#bodyShape"/></clipPath>
+    <clipPath id="eyeL"><ellipse cx="-43" cy="-40" rx="29" ry="24"/></clipPath>
+    <clipPath id="eyeR"><ellipse cx="44" cy="-42" rx="27" ry="23"/></clipPath>
+  </defs>
+
+  <!-- background -->
+  <g filter="url(#wobble)">
+    <rect x="-10" y="-10" width="980" height="300" fill="#a9dcea"/>
+    <path d="M-10 210C90 150 180 190 280 160S480 120 610 165S850 130 970 180V330H-10Z" fill="#d9b978" class="ink"/>
+    <g id="cloud" fill="#fff"><path class="ink" d="M120 92q-30 0 -28 -22q4 -20 28 -16q10 -28 40 -20q22 -18 42 6q30 -4 30 22q2 28 -30 30Z"/></g>
+    <!-- watchtower -->
+    <path d="M782 250L800 120M878 250L860 120M790 200L868 150M870 200L792 150" class="thin" style="stroke-width:7"/>
+    <path d="M786 126V72H874V126Z" fill="#b98b52" class="ink"/><path d="M800 104V82H860V104Z" fill="#33301f" class="ink"/>
+    <path d="M770 74L830 34L892 74Z" fill="#7b8f45" class="ink"/><path d="M830 34L892 74H846Z" fill="#5c6e31"/>
+    <!-- tent -->
+    <path d="M48 256L140 128L262 256Z" fill="#94a558" class="ink"/><path d="M140 128L262 256H190Z" fill="#6f8040" class="ink"/><path d="M118 256L140 168L164 256Z" fill="#2f3a1e" class="ink"/>
+    <!-- concrete wall -->
+    <path d="M-10 236L120 244L330 250L640 248L970 232V318H-10Z" fill="#f1edcb" class="ink"/>
+    <path d="M-10 290L970 290V320H-10Z" fill="#cfcaa0"/>
+    <path class="thin" d="M110 244V318M236 248V318M352 250V318M610 248V318M742 244V318M866 238V318M30 268h34M160 274h40M660 272l22 10l-8 14M780 266h44M276 270l10 12l-14 12"/>
+    <path d="M-10 318H970V700H-10Z" fill="#86868a" class="ink"/>
+    <path d="M-10 420Q240 380 480 420T970 410V700H-10Z" fill="#74747a"/>
+  </g>
+  <g id="jeep"><g filter="url(#wobble)">
+    <path d="M0 330V296L34 290L54 262H132L140 290L178 296V330Z" fill="#7b8f45" class="ink"/><path d="M0 316H178V330H0Z" fill="#5c6e31"/>
+    <path d="M62 288L70 270H92V288ZM100 288V270H124L130 288Z" fill="#d8f0f2" class="ink"/>
+    <circle cx="40" cy="332" r="18" fill="#2a2a28" class="ink"/><circle cx="142" cy="332" r="18" fill="#2a2a28" class="ink"/><circle cx="40" cy="332" r="7" fill="#c9c9bd"/><circle cx="142" cy="332" r="7" fill="#c9c9bd"/>
+  </g></g>
+  <g filter="url(#wobble)"><path d="M-10 384L970 356V378L-10 406Z" fill="#fff" class="ink"/><path id="stripes" fill="#cf2a1e"/></g>
+
+  <!-- soldier -->
+  <g id="soldier"><g id="boil" filter="url(#wobble)">
+    <g id="body">
+      <path d="M392 396C318 404 268 462 250 540L330 560L372 470Z" fill="#83924a" class="ink"/>
+      <path d="M568 396C642 404 690 462 708 540L630 560L590 470Z" fill="#69783a" class="ink"/>
+      <path d="M268 470l46 22m-52 -4l46 22m-52 -4l46 22" stroke="#ffe27a" stroke-width="8" fill="none"/>
+      <path d="M432 340H534V410L482 440L428 408Z" class="shade ink"/>
+      <use href="#bodyShape" fill="#8b9b50"/>
+      <g clip-path="url(#bodyClip)"><path d="M590 370C640 450 620 540 560 620H720V370Z" fill="#69783a"/><path d="M300 540C380 590 560 600 660 540V620H290Z" fill="#69783a"/></g>
+      <use href="#bodyShape" fill="none" class="ink"/>
+      <path d="M418 386L482 446L442 474L392 396Z" fill="#a3b264" class="ink"/><path d="M546 386L482 446L522 474L570 396Z" fill="#83924a" class="ink"/>
+      <path d="M430 392Q482 450 538 392L530 376H436Z" class="shade ink"/>
+      <path class="thin" d="M482 452C492 500 490 550 486 600M470 500l-22 -6M472 530l-28 2M500 504l22 -8M500 534l26 2"/>
+      <circle cx="486" cy="486" r="6" fill="#3d4722" class="ink" stroke-width="2"/><circle cx="491" cy="528" r="6" fill="#3d4722" class="ink"/>
+      <path d="M540 470H604V524L572 534L540 524Z" fill="#83924a" class="ink"/><path d="M536 466H608V484H536Z" fill="#a3b264" class="ink"/><path d="M586 448V478" stroke="#2456b8" stroke-width="8" stroke-linecap="round"/>
+      <path d="M356 468H432V490H356Z" fill="#fffbd0" class="ink"/><path class="thin" d="M366 479h14m8 0h10m8 0h14"/>
+    </g>
+
+    <g id="steam" fill="#fff"><path id="stL" class="ink" d="M318 206q-20 4 -22 -14q-22 -2 -16 -22q-14 -22 12 -26q16 -16 28 4q18 8 8 26q8 22 -10 32Z"/><path id="stR" class="ink" d="M644 206q20 4 22 -14q22 -2 16 -22q14 -22 -12 -26q-16 -16 -28 4q-18 8 -8 26q-8 22 10 32Z"/></g>
+
+    <g id="head"><g transform="translate(482 232)">
+      <path class="skin ink" d="M-92 -26C-132 -66 -158 -34 -146 4C-140 36 -116 50 -98 34Z"/><path class="thin" d="M-104 -16C-126 -34 -136 -12 -126 8M-118 -6q12 6 6 22"/>
+      <path class="skin ink" d="M92 -30C130 -72 158 -40 146 0C140 34 118 48 100 32Z"/><path class="thin" d="M104 -20C126 -38 136 -16 126 6M118 -10q-12 6 -6 22"/>
+      <use href="#headShape" class="skin"/>
+      <g clip-path="url(#headClip)">
+        <path class="shade" d="M62 -130C66 -60 52 -10 84 40C104 90 70 130 0 150L-40 170H150V-130Z"/>
+        <path class="shade" d="M-100 -130H100V-88C40 -72 -40 -74 -100 -90Z"/>
+        <path d="M-84 -130V-34L-96 4L-66 -30L-70 -130ZM86 -130V-36L98 2L70 -32L74 -130Z" fill="#26221d"/>
+        <path class="thin" stroke="#26221d" d="M-92 112l4 5m6 -12l4 5m4 8l4 5m86 18l4 4m10 -12l4 5m12 -12l4 5m6 -20l4 5m-90 28l4 5"/>
+      </g>
+      <use href="#headShape" fill="none" class="ink"/>
+      <path class="thin" d="M-36 141C-18 128 22 128 42 140M-4 132v10M-92 60q-10 18 0 36M96 56q10 18 -2 36"/>
+      <g id="creases" class="thin"><path class="thin" d="M-40 -88q18 -8 34 0M8 -88q18 -8 34 0M-28 -100q30 -10 58 0"/></g>
+
+      <path class="shade" d="M-78 -36C-76 8 -14 6 -12 -34ZM14 -36C16 6 78 4 78 -38Z"/>
+      <path class="thin" d="M-70 -8Q-44 8 -18 -8M-62 4Q-44 14 -28 4M22 -10Q48 6 70 -10M32 2Q48 12 64 2"/>
+      <ellipse cx="-43" cy="-40" rx="29" ry="24" fill="#fffef2"/><ellipse cx="44" cy="-42" rx="27" ry="23" fill="#fffef2"/>
+      <g clip-path="url(#eyeL)"><circle class="pupil" cx="-41" cy="-36" r="9" fill="#17130e"/><g id="veinsL" class="thin" style="stroke:#d0392b;stroke-width:2"><path d="M-72 -40l14 4l4 -6M-70 -30l14 0"/></g><g class="lid"><path class="skin ink" d="M-86 -130H0V-64H-86Z"/></g></g>
+      <g clip-path="url(#eyeR)"><circle class="pupil" cx="42" cy="-38" r="9" fill="#17130e"/><g id="veinsR" class="thin" style="stroke:#d0392b;stroke-width:2"><path d="M74 -42l-14 4l-4 -6M72 -32l-14 0"/></g><g class="lid"><path class="skin ink" d="M4 -130H90V-66H4Z"/></g></g>
+      <ellipse cx="-43" cy="-40" rx="29" ry="24" fill="none" class="ink"/><ellipse cx="44" cy="-42" rx="27" ry="23" fill="none" class="ink"/>
+
+      <g id="browL"><path d="M-86 -62L-80 -82L-70 -78L-62 -90L-50 -82L-38 -90L-28 -80L-16 -82L-8 -64L-18 -60L-26 -66L-38 -62L-50 -68L-62 -60L-72 -66Z" fill="#26221d" class="ink"/></g>
+      <g id="browR"><path d="M86 -64L80 -84L70 -80L62 -92L50 -84L38 -92L28 -82L16 -84L8 -66L18 -62L26 -68L38 -64L50 -70L62 -62L72 -68Z" fill="#26221d" class="ink"/></g>
+
+      <g id="mouth">
+        <g data-m="bored"><path class="thin" style="stroke-width:5" d="M-34 118Q0 110 36 122"/><path class="thin" d="M-16 132q16 5 32 1"/></g>
+        <g data-m="grit"><path d="M-46 108Q0 96 48 108Q54 126 42 134Q0 124 -40 134Q-54 124 -46 108Z" fill="#fffbe6" class="ink"/><path class="thin" d="M-49 120Q0 110 51 120M-26 104v25M-4 102v25M18 102v26"/></g>
+        <g data-m="yell"><g id="yell"><path d="M-54 96Q0 82 56 96Q68 132 36 152Q0 164 -36 152Q-66 130 -54 96Z" fill="#5a0f12" class="ink"/><path d="M-30 148Q-18 124 4 132Q26 122 34 148Q0 162 -30 148Z" fill="#e8606a" class="ink"/><path d="M-48 97Q0 84 50 97L46 112Q36 114 30 108L14 110L12 104L-8 106L-10 113L-40 113Z" fill="#fffbe6" class="ink"/></g></g>
+        <g data-m="chew"><g id="chew"><path d="M-48 104Q0 130 52 102Q44 142 2 144Q-38 142 -48 104Z" fill="#fffbe6" class="ink"/><path class="thin" d="M-40 120Q2 138 44 118M-20 118v18M2 122v20M24 118v18"/></g></g>
+      </g>
+      <g id="stache"><path d="M-2 62C-30 56 -66 66 -92 104L-76 100L-78 114L-60 102L-56 116L-42 102L-34 114L-22 102L-12 111L-2 100L10 112L22 102L34 115L44 102L58 116L62 102L80 113L78 99L94 102C70 64 30 56 -2 62Z" fill="#26221d" class="ink"/><path d="M-58 86q16 -14 34 -14M26 72q20 2 36 16" stroke="#655c50" stroke-width="4" fill="none" stroke-linecap="round"/></g>
+      <g id="nose"><path class="nose ink" d="M-14 -48C-16 -8 -50 18 -46 50C-42 76 -16 66 0 82C18 68 48 76 50 48C52 18 20 -8 16 -48"/><path class="shade" d="M16 -44C20 -8 49 18 47 48C44 70 20 62 2 78C14 50 30 30 4 -30Z"/><path class="thin" d="M-38 56q8 -14 18 -2M22 54q10 -12 18 2M-8 -38q8 5 18 0"/><path d="M-28 24q4 -14 12 -20" stroke="#fff" stroke-width="5" opacity=".7" fill="none" stroke-linecap="round"/></g>
+
+      <!-- beret -->
+      <path d="M-96 -108C-112 -176 -20 -196 46 -182C130 -178 176 -132 152 -84C138 -60 108 -76 92 -104Z" fill="#4e7a3c" class="ink"/>
+      <path d="M60 -180C130 -172 172 -130 152 -84C138 -60 108 -76 92 -104C112 -110 112 -150 60 -180Z" fill="#38592b"/>
+      <path d="M-96 -108C-112 -176 -20 -196 46 -182C130 -178 176 -132 152 -84C138 -60 108 -76 92 -104" fill="none" class="ink"/>
+      <path class="thin" d="M100 -130q22 8 26 30M-60 -156q20 -16 44 -18"/>
+      <path d="M-98 -112Q0 -138 96 -110L94 -90Q0 -116 -94 -90Z" fill="#26221d" class="ink"/>
+      <path d="M-64 -150l26 -8l10 22l-16 18l-22 -10Z" fill="#ffd83a" class="ink"/><path class="thin" d="M-52 -142l10 14m2 -16l-12 16"/>
+      <g id="vein" fill="none" stroke="#c4281d" stroke-width="5" stroke-linecap="round"><path d="M-60 -74l10 -10l-2 12l12 -6"/></g>
+      <path id="sweat" class="ink" d="M-104 -70q-16 24 0 28q16 -4 0 -28Z" fill="#8fdcf5" style="stroke-width:3"/>
+    </g></g>
+  </g></g>
+
+  <!-- counter and food -->
+  <g filter="url(#wobble)">
+    <path d="M60 520H900L980 700H-20Z" fill="#a3a3a6" class="ink"/><path d="M30 588L940 588L980 700H-20Z" fill="#8f8f93"/>
+    <path d="M190 560H452L440 690H140Z" fill="#59595d" class="ink"/><path d="M506 560H768L820 690H518Z" fill="#59595d" class="ink"/>
+    <g id="falafel"></g><g id="salad"></g>
+    <g id="pitas"></g>
+  </g>
+  <g filter="url(#wobble)"><g id="flags"></g></g>
+
+  <!-- hands, above the counter -->
+  <g id="hands"><g filter="url(#wobble)">
+    <g id="armRest">
+      <path d="M250 530C236 500 262 490 296 506L372 516L366 556L280 560Z" class="skin ink"/>
+      <path d="M244 534C228 494 262 478 304 500L298 562Z" fill="#83924a" class="ink"/>
+      <path d="M354 512Q392 500 414 514L410 548Q380 562 356 556Z" class="skin ink"/>
+      <g class="finger"><path d="M392 512q34 -8 46 8q-2 14 -44 8Z" class="skin ink"/></g><g class="finger"><path d="M396 522q42 -4 50 10q-4 14 -50 6Z" class="skin ink"/></g><g class="finger"><path d="M392 534q40 0 46 12q-6 12 -48 4Z" class="skin ink"/></g>
+      <path d="M318 510l12 44l20 2l-12 -44Z" fill="#26221d" class="ink"/><circle cx="334" cy="532" r="15" fill="#fffbd0" class="ink"/><path class="thin" d="M334 532v-9m0 9l7 3"/>
+    </g>
+    <g id="armB">
+      <g data-a="rest"><path d="M708 530C724 500 696 490 662 506L590 516L596 556L678 560Z" class="skin ink"/><path d="M714 534C730 494 696 478 654 500L660 562Z" fill="#69783a" class="ink"/><path d="M606 512Q570 500 546 514L540 530Q552 560 604 556Z" class="skin ink"/><path class="thin" d="M546 524h24M544 536h26M552 547h22"/></g>
+      <g data-a="fist"><path d="M690 560L664 420L716 408L752 548Z" class="skin ink"/><path d="M680 566L668 494Q704 474 742 482L760 560Z" fill="#69783a" class="ink"/><path d="M640 372Q642 340 676 338Q726 334 734 366Q742 410 718 424Q680 436 656 418Q642 404 640 372Z" class="skin ink"/><path class="thin" d="M662 342v34M684 338v36M706 340v34M642 380Q664 372 690 380Q712 384 700 398Q676 402 652 394"/><path class="thin" d="M620 350l-16 -8M626 326l-12 -14M752 350l16 -8"/></g>
+      <g data-a="pita"><path d="M692 560L626 428L672 404L752 548Z" class="skin ink"/><path d="M680 566L656 502Q690 474 732 486L760 560Z" fill="#69783a" class="ink"/>
+        <path d="M528 372Q516 334 540 338Q552 318 566 336Q584 316 596 338Q616 322 624 344Q644 342 638 372Z" fill="#4f9a35" class="ink"/><circle cx="552" cy="350" r="17" fill="#a85f28" class="ink"/><circle cx="588" cy="346" r="17" fill="#c4762f" class="ink"/><path d="M606 356l10 -38l12 3l-8 38Z" fill="#ffe14a" class="ink"/><circle cx="572" cy="362" r="9" fill="#d8301f" class="ink"/>
+        <path d="M516 366Q582 390 650 362Q660 440 588 452Q518 446 516 366Z" fill="#eec27c" class="ink"/><path d="M634 372Q634 424 570 450Q660 460 650 362Z" fill="#cf9a50"/><path class="thin" d="M540 396l8 4m16 14l8 2m20 -18l8 0"/>
+        <path d="M606 424Q620 400 656 396Q694 396 690 424Q686 452 648 454Z" class="skin ink"/><path d="M604 396q36 -4 44 8q0 12 -44 8ZM596 412q38 -2 48 8q-2 12 -48 6ZM598 428q36 0 46 8q-4 12 -44 4Z" class="skin ink"/></g>
+    </g>
+  </g></g>
+  <g id="crumbs" fill="#c98a3c"></g>
+
+  <!-- anger meter -->
+  <g id="meter" transform="translate(752 60)"><rect x="-6" y="-6" width="58" height="212" fill="#fffbd0" class="ink"/><rect width="46" height="200" fill="#fff"/><rect id="fill" width="46"/><path class="thin" d="M0 40H46M0 80H46M0 120H46M0 160H46M0 0H46V200H0Z"/></g>
+  <!-- speech -->
+  <g id="speech"><g filter="url(#wobble)"><path d="M40 60Q40 30 80 30H262Q300 30 300 62V100Q300 132 262 132H246L300 168L206 132H80Q40 132 40 100Z" fill="#fff" class="ink"/></g><text id="say" x="170" y="93" text-anchor="middle" direction="rtl" font-family="Rubik, Arial" font-weight="900" font-size="31" fill="#14140f"></text></g>
+</svg>
+<div class="bar" id="bar">
+  <button data-mood="auto">הצגה אוטומטית</button>
+  <button data-mood="calm">משועמם</button>
+  <button data-mood="annoyed">מתעצבן</button>
+  <button data-mood="furious">רותח</button>
+  <button data-mood="happy">קיבל פיתה</button>
+</div>
+<script>
+const $ = (id) => document.getElementById(id), all = (s) => [...document.querySelectorAll(s)];
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// Scenery built from small repeated shapes.
+$('stripes').setAttribute('d', Array.from({ length: 8 }, (_, i) => { const x = -10 + i * 130, y = 384 - i * 3.7; return `M${x} ${y}L${x + 62} ${y - 1.8}V${y + 20}L${x} ${y + 22}Z`; }).join(''));
+let f = '';
+for (let r = 0; r < 5; r += 1) for (let i = 0; i < 10; i += 1) {
+  const x = 190 - r * 8 + i * 27 + rnd() * 8 + (r % 2) * 10, y = 556 + r * 27 - Math.sin((i / 9) * Math.PI) * 24 + rnd() * 6, c = ['#a85f28', '#c4762f', '#8a4a20', '#e0942f'][Math.floor(rnd() * 4)];
+  f += `<circle cx="${x}" cy="${y}" r="18" fill="${c}" class="ink" style="stroke-width:3"/><path class="thin" d="M${x - 7} ${y - 5}l6 4l-2 6"/>`;
+}
+$('falafel').innerHTML = f;
+let s = '<path d="M512 690L508 590Q560 520 640 526Q730 520 786 600L822 690Z" fill="#2f7d22" class="ink"/>';
+for (let i = 0; i < 64; i += 1) {
+  const u = rnd(), v = rnd(), y = 548 + v * 132, half = 70 + v * 78, x = 648 + (u - .5) * 2 * half, a = rnd() * 80, red = i % 5 < 2;
+  s += `<path transform="translate(${x} ${y}) rotate(${a})" d="${red ? 'M-11 -9L10 -11L12 9L-9 11Z' : 'M-13 0Q0 -15 14 0Q0 12 -13 0Z'}" fill="${red ? '#d8301f' : ['#4f9a35', '#1f5f18', '#6fb548'][i % 3]}" class="ink" style="stroke-width:2.5"/>`;
+}
+$('salad').innerHTML = s;
+$('pitas').innerHTML = [0, 1, 2, 3, 4].map((i) => `<path transform="translate(${i % 2 * 6} ${-i * 22})" d="M806 648Q804 622 870 620Q944 620 946 648Q940 674 872 674Q808 674 806 648Z" fill="#eec27c" class="ink"/><path transform="translate(${i % 2 * 6} ${-i * 22})" d="M816 658Q870 676 938 654Q926 671 872 671Q826 671 816 658Z" fill="#cf9a50"/>`).join('');
+$('flags').innerHTML = [[176, 2, 'פלאפל'], [512, 1, 'סלט']].map(([x, n, t]) => `<path d="M${x} 640V560" stroke="#14140f" stroke-width="11" stroke-linecap="round"/><path d="M${x} 640V560" stroke="#7fd0d6" stroke-width="5"/><path d="M${x - 46} 566L${x + 46} 558V616L${x - 46} 624Z" fill="#fff" class="ink"/><text x="${x}" y="597" text-anchor="middle" font-family="Rubik, Arial" font-weight="900" font-size="30">${n}</text><text x="${x}" y="614" text-anchor="middle" font-family="Rubik, Arial" font-weight="700" font-size="14">${t}</text>`).join('');
+
+// Animation: "anger" drives the whole face, so moods blend instead of switching.
+const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const mix = (a, b, k) => `rgb(${a.map((v, i) => Math.round(lerp(v, b[i], k)))})`;
+const LINES = { calm: 'נו, יש פיתה?', annoyed: 'אני פה מהבוקר!', furious: 'איפה הפיתה?!', happy: 'אחלה פיתה אחי' };
+let mode = 'auto', anger = 8, joy = 0, t0 = 0, look = { x: 0, y: .6 }, lastMood = '', popT = 0, start = 0, last = 0;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const skins = all('.skin'), shades = all('.shade'), lids = all('.lid'), pupils = all('.pupil'), fingers = all('.finger'), mouths = all('[data-m]'), arms = all('[data-a]');
+$('crumbs').innerHTML = Array.from({ length: 7 }, () => '<path d="M-5 -3L4 -5L6 4L-3 5Z"/>').join('');
+const crumbs = [...$('crumbs').children];
+
+function setMode(m) { mode = m; t0 = performance.now() / 1000; all('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mood === m)); }
+all('button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mood)));
+$('soldier').addEventListener('click', () => setMode('happy'));
+document.querySelector('svg').addEventListener('pointermove', (e) => { const r = e.currentTarget.getBoundingClientRect(); look = { x: clamp(((e.clientX - r.left) / r.width - .5) * 3, -1, 1), y: clamp(((e.clientY - r.top) / r.height - .28) * 3, -1, 1) }; });
+
+function frame(ms) {
+  const t = ms / 1000, dt = Math.min(.05, t - last); last = t; if (!start) { start = t; t0 = t; }
+  let mood = mode;
+  if (mode === 'auto') { const p = (t - t0) % 17; mood = p < 5 ? 'calm' : p < 8.5 ? 'annoyed' : p < 12 ? 'furious' : 'happy'; }
+  const target = { calm: 12, annoyed: 58, furious: 100, happy: 0 }[mood];
+  anger = lerp(anger, target, 1 - Math.exp(-dt * (mood === 'happy' ? 5 : 2))); joy = lerp(joy, mood === 'happy' ? 1 : 0, 1 - Math.exp(-dt * 7));
+  if (mood !== lastMood) { lastMood = mood; popT = t; $('say').textContent = LINES[mood]; }
+  const a = anger / 100, rage = clamp((a - .65) / .35), q = reduced ? 0 : 1;
+
+  const skin = mix([238, 178, 120], [232, 78, 48], rage * .9 + a * .08), shade = mix([201, 138, 82], [178, 44, 30], rage * .9 + a * .08);
+  skins.forEach((e) => e.setAttribute('fill', skin)); shades.forEach((e) => e.setAttribute('fill', shade));
+  document.querySelector('.nose').setAttribute('fill', mix([242, 170, 116], [214, 48, 36], rage));
+
+  // Walk in with heavy steps, then breathe, shake or bounce.
+  const walk = clamp((t - start) / 2.2), wx = (1 - walk) * 620 * q, step = walk < 1 ? Math.abs(Math.sin(t * 8)) * 16 * q : 0;
+  const shake = rage * Math.sin(t * 46) * 4 * q, hop = joy * Math.abs(Math.sin(t * 5.5)) * 9 * q, breath = Math.sin(t * lerp(2, 7, rage)) * q;
+  $('soldier').setAttribute('transform', `translate(${wx + shake} ${-step - hop}) rotate(${walk < 1 ? Math.sin(t * 8) * 2.5 * q : 0} 480 600)`);
+  $('hands').setAttribute('transform', `translate(${wx} ${-step})`);
+  $('body').setAttribute('transform', `translate(480 600) scale(${1 + breath * .012 + rage * .03} ${1 + breath * .016}) translate(-480 -600)`);
+  const pop = Math.exp(-(t - popT) * 5) * Math.cos((t - popT) * 18) * q, tilt = mood === 'calm' ? Math.sin(t * .8) * 4 : Math.sin(t * 5.5) * 4 * joy;
+  $('head').setAttribute('transform', `translate(0 ${breath * 3 - pop * 12}) translate(482 390) rotate(${tilt * q}) scale(${1 + pop * .05 + rage * .05} ${1 - pop * .07 + rage * .05}) translate(-482 -390)`);
+
+  // Face
+  const blink = !reduced && (t % 3.7 < .13) && rage < .5 ? 46 : 0, lid = Math.max(blink, lerp(25, 0, clamp(a * 1.5 - .1)) * (1 - joy) + joy * 34);
+  lids.forEach((e) => e.setAttribute('transform', `translate(0 ${lid})`));
+  pupils.forEach((e) => { e.setAttribute('transform', `translate(${look.x * 11 * (1 - rage)} ${look.y * 9 * (1 - rage)})`); e.setAttribute('r', lerp(9, 5, rage)); });
+  const brow = lerp(-3, 24, a) * (1 - joy) - 8 * joy, by = lerp(0, 12, a) - joy * 14, tw = rage * Math.sin(t * 30) * 2 * q;
+  $('browL').setAttribute('transform', `translate(0 ${by + tw}) rotate(${brow} -46 -74)`); $('browR').setAttribute('transform', `translate(0 ${by - tw - (mood === 'calm' ? 7 : 0)}) rotate(${-brow} 46 -74)`);
+  const mouth = { calm: 'bored', annoyed: 'grit', furious: 'yell', happy: 'chew' }[mood]; mouths.forEach((e) => e.setAttribute('visibility', e.dataset.m === mouth ? 'visible' : 'hidden'));
+  $('yell').setAttribute('transform', `translate(0 92) scale(1 ${.8 + Math.abs(Math.sin(t * 11)) * .28 * q}) translate(0 -92)`);
+  $('chew').setAttribute('transform', `translate(${Math.sin(t * 9) * 5 * joy * q} ${Math.abs(Math.sin(t * 9)) * 5 * q})`);
+  $('stache').setAttribute('transform', `translate(0 ${(mood === 'furious' ? -5 - Math.abs(Math.sin(t * 11)) * 5 : mood === 'happy' ? Math.sin(t * 9) * 3 : 0) * 1}) rotate(${mood === 'annoyed' ? Math.sin(t * 13) * 2.5 * q : 0} 0 80)`);
+  $('nose').setAttribute('transform', `translate(0 -40) scale(${1 + rage * .08 * (1 + Math.sin(t * 9) * q)} 1) translate(0 40)`);
+  $('vein').setAttribute('opacity', rage); $('veinsL').setAttribute('opacity', rage); $('veinsR').setAttribute('opacity', rage);
+  $('sweat').setAttribute('opacity', a > .4 && joy < .2 ? 1 : 0); $('sweat').setAttribute('transform', `translate(0 ${((t * 34) % 60) * q})`);
+  [['stL', -1], ['stR', 1]].forEach(([id, d]) => { const k = reduced ? .4 : (t * 1.5 + (d > 0 ? .3 : 0)) % 1; $(id).setAttribute('opacity', rage > .4 ? 1 - k * k : 0); $(id).setAttribute('transform', `translate(${d * k * 70} ${-k * 60}) translate(${d > 0 ? 650 : 310} 180) scale(${.35 + k * .8}) translate(${d > 0 ? -650 : -310} -180)`); });
+
+  // Hands
+  const arm = { calm: 'rest', annoyed: 'rest', furious: 'fist', happy: 'pita' }[mood]; arms.forEach((e) => e.setAttribute('visibility', e.dataset.a === arm ? 'visible' : 'hidden'));
+  $('armB').setAttribute('transform', mood === 'furious' ? `rotate(${Math.sin(t * 13) * 9 * q} 715 560)` : mood === 'happy' ? `rotate(${(-3 + Math.sin(t * 2.6) * 5) * q} 715 560)` : '');
+  const tap = mood === 'annoyed' ? 13 : 5; fingers.forEach((e, i) => e.setAttribute('transform', `rotate(${-Math.max(0, Math.sin(t * tap - i * .9)) * 13 * q} 394 530)`));
+  crumbs.forEach((c, i) => { const k = (t * 1.1 + i / 7) % 1; c.setAttribute('opacity', joy > .6 && !reduced ? 1 : 0); c.setAttribute('transform', `translate(${500 + (i - 3) * 16 + (i - 3) * k * 22} ${372 + k * k * 170}) rotate(${k * 300})`); });
+
+  // Meter, speech and surroundings
+  const h = 200 * clamp(a); $('fill').setAttribute('y', 200 - h); $('fill').setAttribute('height', h); $('fill').setAttribute('fill', a < .5 ? mix([76, 160, 30], [222, 160, 30], a * 2) : mix([222, 160, 30], [200, 30, 20], a * 2 - 1));
+  $('speech').setAttribute('visibility', walk < 1 && q ? 'hidden' : 'visible'); $('speech').setAttribute('transform', `translate(300 168) scale(${clamp(1 + pop * .15 - Math.exp(-(t - popT) * 12), .01, 1.2)}) rotate(${rage * Math.sin(t * 30) * 1.5 * q}) translate(-300 -168)`);
+  $('jeep').setAttribute('transform', `translate(${-240 + ((t * 75) % 1500) * q} ${Math.sin(t * 16) * 1.5 * q})`); $('cloud').setAttribute('transform', `translate(${Math.sin(t * .15) * 60 * q} 0)`);
+  if (!reduced) $('noise').setAttribute('seed', 1 + Math.floor(t * 5) % 3); // "boiling" hand-drawn line
+  requestAnimationFrame(frame);
+}
+setMode('auto'); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,75 @@
+import { GAME_CONFIG, levelForServed, levelParams } from '../config.js';
+
+let nextCustomerId = 1;
+
+export function chooseRank(level) {
+  const allowed = GAME_CONFIG.rankSpawnWeights.filter((entry) => level >= entry.minLevel);
+  const total = allowed.reduce((sum, entry) => sum + entry.weight, 0);
+  let value = Math.random() * total;
+  for (const entry of allowed) {
+    value -= entry.weight;
+    if (value <= 0) return entry.type;
+  }
+  return 'regular';
+}
+
+export function createCustomer(level) {
+  const type = chooseRank(level);
+  const rank = GAME_CONFIG.customerRanks[type];
+  // Patience is fixed when the soldier arrives: level patience, scaled by the rank (commanders are more patient).
+  // Anger rises with rank and level: patience shortens by levelParams, with a small
+  // additional per-level multiplier so advanced stages feel progressively tenser.
+  const levelAngerMultiplier = 1 + Math.max(0, level - 1) * GAME_CONFIG.angerLevelStep;
+  const seconds = levelParams(level).patience / (rank.baseAnger / GAME_CONFIG.baseAngerReference) / levelAngerMultiplier;
+  return {
+    id: `customer-${nextCustomerId++}`,
+    type,
+    label: rank.label,
+    anger: 0,
+    angerRate: 100 / seconds,
+    bobOffset: Math.random() * Math.PI * 2,
+    createdAt: Date.now(),
+  };
+}
+
+export function spawnCustomer(state) {
+  if (state.queue.length >= GAME_CONFIG.maxQueue) return null;
+  const occupied = new Set(state.queue.map((customer) => customer.slot));
+  const available = [0, 1, 2, 3].filter((slot) => !occupied.has(slot));
+  const customer = createCustomer(levelForServed(state.served));
+  customer.slot = available[Math.floor(Math.random() * available.length)];
+  state.queue.push(customer);
+  return customer;
+}
+
+export function customerAngerStep(state, dt) {
+  if (state.gameOver || state.radioAwayTimer > 0 || state.tapePlaying) return null; // radio: away, tape: calmed
+  for (const customer of state.queue) {
+    customer.anger = Math.min(100, customer.anger + customer.angerRate * dt);
+    if (customer.anger >= 100) return customer;
+  }
+  return null;
+}
+
+// Live difficulty: keeps the stand filled to the level's target, and if the player is slow
+// (nobody served / arrived for slowJoin seconds) one extra soldier joins on top of the target.
+export function spawnStep(state, dt) {
+  const params = levelParams(levelForServed(state.served));
+  const length = state.queue.length;
+  let spawn = false;
+  if (length < params.target) {
+    state.slowTimer = 0;
+    state.refillTimer += dt;
+    if (state.refillTimer >= (length === 0 ? GAME_CONFIG.refillDelayEmpty : GAME_CONFIG.refillDelay)) spawn = true;
+  } else {
+    state.refillTimer = 0;
+    if (length < Math.min(GAME_CONFIG.maxQueue, params.target + 1)) {
+      state.slowTimer += dt;
+      if (state.slowTimer >= params.slowJoin) spawn = true;
+    } else state.slowTimer = 0;
+  }
+  if (!spawn) return null;
+  state.refillTimer = 0;
+  state.slowTimer = 0;
+  return spawnCustomer(state);
+}
