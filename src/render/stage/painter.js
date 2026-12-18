@@ -23,6 +23,8 @@ function parseTransform(text) {
 }
 
 const isNamed = (el) => Boolean(el.id) || Object.keys(el.dataset).some((k) => k !== 'hot');
+// Colors can be set on a group and apply to everything inside it, as in any SVG.
+const inherited = (el, name) => { for (let e = el; e; e = e.parentElement) { const v = e.getAttribute(name); if (v !== null) return v; } return null; };
 const num = (el, name, fallback = 0) => { const v = el.getAttribute(name); return v === null ? fallback : +v; };
 
 function ellipsePath(cx, cy, rx, ry) { const p = new Path2D(); p.ellipse(cx, cy, Math.max(0, rx), Math.max(0, ry), 0, 0, Math.PI * 2); return p; }
@@ -57,9 +59,9 @@ export function createPainter(root, canvas) {
   function shapeOf(el) {
     let s = shapes.get(el); if (s) return s;
     const tag = el.tagName, cls = el.classList, ink = cls.contains('ink'), thin = cls.contains('thin'), css = el.style;
-    s = { tag, fill: thin || cls.contains('line') ? 'none' : el.getAttribute('fill') ?? '#000', hot: el.dataset.hot || null };
-    s.stroke = css.stroke || (ink || thin ? INK : el.getAttribute('stroke'));
-    s.width = parseFloat(css.strokeWidth) || (ink ? 4 : thin ? 2.5 : num(el, 'stroke-width', 1));
+    s = { tag, fill: thin || cls.contains('line') ? 'none' : inherited(el, 'fill') ?? '#000', hot: el.dataset.hot || null };
+    s.stroke = css.stroke || (ink || thin ? INK : inherited(el, 'stroke'));
+    s.width = parseFloat(css.strokeWidth) || (ink ? 4 : thin ? 2.5 : +(inherited(el, 'stroke-width') ?? 1));
     s.cap = ink || thin ? 'round' : el.getAttribute('stroke-linecap') || 'butt'; s.join = ink || thin ? 'round' : el.getAttribute('stroke-linejoin') || 'miter';
     s.fillAlpha = num(el, 'fill-opacity', 1);
     const pad = s.stroke ? s.width / 2 + 2 : 2; let b = [0, 0, 0, 0];

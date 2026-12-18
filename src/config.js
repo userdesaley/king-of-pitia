@@ -31,6 +31,14 @@ export const GAME_CONFIG = {
   bigCatBiteUnits: 2,
   bigCatLingerSeconds: 1.2, // it stays a moment after emptying the tray
   bigCatSaveBonus: 5,      // points for shooing it before the first bite
+  // The combat soldier: a double order, and he pounds the counter when he is nearly out of patience.
+  fighterMinLevel: 3,
+  fighterPitas: 2,
+  fighterCalm: 30,         // the first pita lowers his anger by this much
+  fighterLastBonus: 15,    // points for his second pita (the first gives serveBonus)
+  fighterPoundAnger: 76,   // his face is furious from here on
+  fighterPoundSeconds: 1.5,
+  fighterSpillUnits: 1,    // food lost from a random tray per hit
   ncoCatSpeed: 1.5,        // while an NCO waits he feeds the cats, so the next one comes sooner
   angerLevelStep: .025,    // additional anger speed per level, on top of level patience
   catFirstDelay: 14,       // seconds (counted while level >= catMinLevel) before the first cat

@@ -109,12 +109,24 @@ export function createGameScene(canvas, onAction) {
     s.meterFill = s.meter.querySelector('[data-fill]'); L.meters.append(s.meter);
     s.meter.setAttribute('transform', `translate(${s.x + 142} ${METER_Y[kind]})`);
     s.bubble = svgGroup(`<g transform="translate(0 ${BUBBLE_Y[kind] || 16})">${ink('M-150 34Q-150 4 -118 4H118Q150 4 150 34V52Q150 82 118 82H20L2 112L-14 82H-118Q-150 82 -150 52Z', '#fff')}<text y="53" ${TEXT} direction="rtl" font-size="28"></text></g>`);
+    if (customer.doubleOrder) {
+      s.more = svgGroup(`${ink('M-34 -24H34V24H-34Z', '#ffd83a')}<text y="15" ${TEXT} direction="ltr" font-size="38"></text>`);
+      s.more.setAttribute('transform', `translate(${s.x + 157} ${METER_Y[kind] + 170})`); s.moreText = s.more.querySelector('text'); L.meters.append(s.more);
+    }
     s.say = s.bubble.querySelector('text'); L.bubbles.append(s.bubble);
     actors.set(s.id, s);
     return s;
   }
-  function removeActor(s) { [s.root, s.hands, s.meter, s.bubble].forEach((e) => e.remove()); actors.delete(s.id); }
+  function removeActor(s) { [s.root, s.hands, s.meter, s.bubble, s.more].forEach((e) => e?.remove()); actors.delete(s.id); }
   function leave(s, seconds) { s.goal = 1; s.walkSeconds = seconds; }
+
+  // One hit on the counter: everything jumps and a portion falls off a tray, toward the player.
+  let poundAt = -9;
+  function poundCounter(i) {
+    poundAt = T;
+    burst('בום!', 980, 620, .9);
+    if (i !== null) for (let k = 0; k < 5; k += 1) fly(PIECES[i](k), { x: trayCenter(i), y: 750 }, { x: trayCenter(i) + (k - 2) * 75, y: 1250 }, { delay: .05, time: .75, arc: 170, spin: (k - 2) * 160 });
+  }
 
   function setCustomers(queue) {
     const present = new Set();
@@ -124,6 +136,7 @@ export function createGameScene(canvas, onAction) {
       if (!s) s = addCustomer(customer);
       else if (s.goal === 1 && !s.served) { s.goal = 0; s.walkSeconds = 1.1; } // back from the formation
       s.targetAnger = customer.anger;
+      if (s.more) write(s.moreText, `×${customer.pitasLeft}`);
     }
     actors.forEach((s) => { if (!present.has(s.id) && !s.served && s.goal === 0) leave(s, 1); }); // called to the formation
   }
@@ -132,13 +145,15 @@ export function createGameScene(canvas, onAction) {
     let mood = moodForAnger(s.targetAnger);
     if (s.served) mood = T >= s.servedAt ? 'happy' : s.mood || 'calm';
     else if (gear.tapePlaying && s.out === 0) mood = 'dance';
+    else if (s.snackAt !== undefined && T >= s.snackAt && T < s.snackAt + 1.5) mood = 'happy'; // the first of two pitas
     if (s.served) { s.targetAnger = 0; if (T > s.servedAt + 1.15 && s.goal === 0) leave(s, 2); }
     const arrived = s.out === 0 && !s.greeted;
-    if (setMood(s, mood, T) || arrived) { s.greeted ||= s.out === 0; write(s.say, mood === 'dance' ? DANCE[s.kind] : LINES[s.kind][mood]); s.bubbleAt = T; s.bubbleUntil = T + (mood === 'furious' ? 60 : 3.4); }
+    if (setMood(s, mood, T) || arrived) { s.greeted ||= s.out === 0; write(s.say, mood === 'dance' ? DANCE[s.kind] : mood === 'happy' && !s.served ? 'עוד אחת, אחי!' : LINES[s.kind][mood]); s.bubbleAt = T; s.bubbleUntil = T + (mood === 'furious' ? 60 : 3.4); }
     animateActor(s, T, dt, env);
-    if (s.out === 1 && s.goal === 1) { if (s.served) removeActor(s); else { show(s.meter, false); show(s.bubble, false); } return; }
+    if (s.out === 1 && s.goal === 1) { if (s.served) removeActor(s); else { show(s.meter, false); show(s.bubble, false); if (s.more) show(s.more, false); } return; }
     const still = s.out === 0, a = clamp(s.anger / 100), h = 130 * a;
     show(s.meter, still && !s.served);
+    if (s.more) show(s.more, still && !s.served);
     s.meterFill.setAttribute('y', 130 - h); s.meterFill.setAttribute('height', h);
     color(s.meterFill, gear.tapePlaying ? '#4aa3d9' : a < .5 ? mix([76, 160, 30], [222, 160, 30], a * 2) : mix([222, 160, 30], [200, 30, 20], a * 2 - 1));
     show(s.bubble, still && T < s.bubbleUntil && arrest < 0);
@@ -194,13 +209,14 @@ export function createGameScene(canvas, onAction) {
     L.held.setAttribute('transform', `translate(${lerp(PILE.x, PLATE.x, k)} ${lerp(PILE.y, PLATE.y, k) - Math.sin(k * Math.PI) * 150 + Math.sin(T * 3) * 2 * q}) rotate(${(1 - k) * 40}) scale(${(1 + b * .1) * 1.05} ${(1 - b * .12) * 1.05})`);
     show(L.ready, held.ready && T > held.readyAt);
   }
-  function servePita(slot) {
+  function servePita(slot, wantsMore = false) {
     const s = [...actors.values()].find((a) => a.slot === slot && !a.served && a.goal === 0);
     const copy = L.held.cloneNode(true); copy.querySelectorAll('[data-l]').forEach((e) => { if (e.dataset.l === 'ready') e.remove(); });
     const x = s ? s.x : SLOT_X[slot] ?? 900, y = s ? 690 + s.c.head.y + s.c.mouth.y : 400;
     copy.removeAttribute('transform'); copy.removeAttribute('visibility');
     if (held.on) { fly(copy.outerHTML, PLATE, { x: x + 30, y }, { time: .36, arc: 90, spin: -20, size: 1.05, sizeTo: .7 }); dropPita(); }
-    if (s) { s.served = true; s.servedAt = T + .34; s.root.style.pointerEvents = s.hands.style.pointerEvents = 'none'; }
+    if (s && wantsMore) s.snackAt = T + .34;
+    else if (s) { s.served = true; s.servedAt = T + .34; s.root.style.pointerEvents = s.hands.style.pointerEvents = 'none'; }
   }
 
   // ---------------------------------------------------------------- floating texts
@@ -344,8 +360,7 @@ export function createGameScene(canvas, onAction) {
   // ---------------------------------------------------------------- frame and reset
   function render(dt) {
     T += dt;
-    const fighter = [...actors.values()].some((s) => s.kind === 'combat' && s.mood === 'furious' && s.out === 0);
-    slam = fighter && q ? Math.exp(-((T * 1.7) % 1) * 7) : 0; // a furious fighter pounds the counter
+    slam = q && T >= poundAt ? Math.exp(-(T - poundAt) * 6) : 0; // a furious fighter pounds the counter
     const env = { slam: slam * .35, look, tossAt: kitchen.tossAt };
     actors.forEach((s) => stepCustomer(s, dt, s.kind === 'combat' && s.mood === 'furious' ? { ...env, slam } : env));
     setMood(cook, kitchen.open || T - kitchen.tossAt < 1.5 ? 'annoyed' : 'calm', T);
@@ -360,7 +375,7 @@ export function createGameScene(canvas, onAction) {
   function resetForNewGame() {
     [...actors.values()].forEach(removeActor);
     flights.splice(0).forEach((f) => f.g.remove()); pops.splice(0).forEach((p) => p.g.remove());
-    dropPita(); hideCat(); setCatThreat(0, false); setWorker(false); arrest = -1; guide = false; spat.at = -9; spat.to = null; radioBuzz.at = -9; kitchen.tossAt = -9;
+    dropPita(); hideCat(); setCatThreat(0, false); setWorker(false); arrest = -1; guide = false; spat.at = -9; spat.to = null; poundAt = -9; radioBuzz.at = -9; kitchen.tossAt = -9;
     Object.assign(gear, { tapePlaying: false, radioAway: false }); trays.forEach((t) => { t.holdUntil = 0; t.level = t.target = 100; });
   }
   // A quiet line-up behind the start menu.
@@ -368,7 +383,7 @@ export function createGameScene(canvas, onAction) {
 
   return {
     stage: svg, painter, render, setCustomers, setTrayData, setGearState, setPita, setWorker, setGuide: (on) => { guide = on; }, servePita, animateWorker, supplyTray, resetForNewGame, showcase,
-    catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, hideCat, spatulaSwing, startJailSequence, updateJail,
+    catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, poundCounter, hideCat, spatulaSwing, startJailSequence, updateJail,
     popupAtTray: (i, text, kind) => popup(text, trayCenter(i) + 20, 700, { color: COLORS[kind] }),
     popupAtSlot: (slot, text, kind) => popup(text, SLOT_X[slot] ?? 900, 330, { color: COLORS[kind], size: 96 }),
     popupAtRadio: (text, kind) => { popup(text, 1860, 470, { color: COLORS[kind], size: 84 }); },

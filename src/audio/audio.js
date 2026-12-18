@@ -386,6 +386,11 @@ export function playFx(name) {
     source.connect(filter).connect(gain).connect(audioContext.destination);
     source.start();
   }
+  if (name === 'pound') {
+    tone(70, .2, 'square', .09);
+    tone(48, .28, 'triangle', .12, .02);
+    staticNoise(0, .12, .05, 120, 900);
+  }
   if (name === 'refill') {
     tone(330, .08, 'triangle', .035);
     tone(440, .12, 'triangle', .03, .09);

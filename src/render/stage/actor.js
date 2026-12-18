@@ -170,7 +170,7 @@ export function animateActor(s, t, dt, env) {
   const arm = cook ? (awake ? 'fist' : 'rest') : mood === 'dance' && id === 'officer' ? 'rest' : ARM[mood];
   for (const m of ['rest', 'fist', 'pita']) set(`a-${m}`, m === arm ? 'inherit' : 'hidden', 'visibility');
   const e = c.elbow, swing = cook ? Math.sin(clamp(1 - (t - env.tossAt) / .45) * Math.PI) : 0;
-  const fistTurn = cook ? Math.sin(t * 3) * 3 * q + swing * 48 * q : id === 'combat' && mood === 'furious' ? (1 - slam) * -8 - slam * 34 : id === 'officer' ? Math.sin(t * 9) * 7 * q : Math.sin(t * 13 * w) * 9 * q;
+  const fistTurn = cook ? Math.sin(t * 3) * 3 * q + swing * 48 * q : id === 'combat' && mood === 'furious' ? -6 - slam * 76 : id === 'officer' ? Math.sin(t * 9) * 7 * q : Math.sin(t * 13 * w) * 9 * q;
   set('a-fist', `rotate(${fistTurn} ${e} 10)`);
   set('a-pita', `rotate(${(-1 + Math.sin(t * 2.6 * w + phase) * 3) * q} ${e} 10)`);
   const tap = (mood === 'annoyed' || mood === 'dance' ? 13 : 5) * w;

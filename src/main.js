@@ -4,12 +4,13 @@ import { generateOrder } from './game/orders.js';
 import { customerAngerStep, spawnCustomer, spawnStep } from './game/customers.js';
 import { addIngredient, refillTray } from './game/trays.js';
 import { catStep, scareCat } from './game/cat.js';
-import { ncoRefill } from './game/abilities.js';
+import { ncoRefill, poundStep, servePoints, takePita } from './game/abilities.js';
 import { isRadioReady, isTapeReady, tapeProgress, useRadio, useTape } from './game/tape.js';
 import {
   isBaseDiningAmbienceEnabled,
   pauseTapeSong,
   playCatSound,
+  playFx,
   playPoliceSiren,
   playRadioCall,
   playTapeSong,
@@ -158,6 +159,18 @@ function handleCatEvents(events) {
   refreshUi();
 }
 
+// ---- A nearly furious combat soldier pounds the counter ----
+function handlePounds(events) {
+  if (!events.length) return;
+  for (const e of events) {
+    scene.poundCounter(e.tray);
+    playFx('pound');
+    if (e.scaredCat) { scene.catFlee(false); playCatSound('hiss'); message('הלוחם דפק על הדלפק והחתול ברח!', 2000); }
+    else message(e.tray === null ? 'הלוחם דופק על הדלפק! הגישו לו מהר.' : `הלוחם דופק על הדלפק ואוכל נשפך ממגש ה${trayName(e.tray)}! הגישו לו מהר.`, 2000);
+  }
+  refreshUi();
+}
+
 function onSpatula() {
   if (state.phase !== 'game') return;
   scene.spatulaSwing();
@@ -204,13 +217,13 @@ function serveCustomer(customer) {
     return;
   }
   const levelBefore = levelForServed(state.served);
-  const earned = GAME_CONFIG.serveBonus;
+  const earned = servePoints(customer), wantsMore = takePita(customer);
   state.score += earned;
   scene.popupAtSlot(customer.slot, `+${earned}`, 'gold');
   state.served += 1;
   state.slowTimer = 0;
-  state.queue = state.queue.filter(c => c.id !== customer.id);
-  scene.servePita(customer.slot); // pita flies to the customer before the state drops it
+  if (!wantsMore) state.queue = state.queue.filter(c => c.id !== customer.id);
+  scene.servePita(customer.slot, wantsMore); // pita flies to the customer before the state drops it
   state.pita = null;
   // Only a successful serving creates the next random recipe. Arrivals never alter it.
   const level = levelForServed(state.served);
@@ -221,7 +234,8 @@ function serveCustomer(customer) {
   if (supply) {
     scene.supplyTray(supply.index, customer.slot);
     message(`הנגד פתח את המחסן: מגש ה${trayName(supply.index)} מלא!`, 2600);
-  } else message(`הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
+  } else if (wantsMore) message('הלוחם נרגע קצת, אבל הוא רוצה עוד פיתה!', 2400);
+  else message(`הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
   if (level > levelBefore) { showFlash(`רמה ${level}!`, 1600); }
   refreshUi();
 }
@@ -338,6 +352,7 @@ function update(dt) {
       return;
     }
     handleCatEvents(catStep(state, dt));
+    handlePounds(poundStep(state, dt));
     if (spawnStep(state, dt)) refreshUi();
     const offender = customerAngerStep(state, dt);
     if (offender) beginJailSequence(offender);

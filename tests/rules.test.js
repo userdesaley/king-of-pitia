@@ -7,7 +7,7 @@ import { generateOrder } from '../src/game/orders.js';
 import { addIngredient, refillTray } from '../src/game/trays.js';
 import { createCustomer, customerAngerStep, spawnCustomer, spawnStep } from '../src/game/customers.js';
 import { catStep, scareCat } from '../src/game/cat.js';
-import { ncoRefill } from '../src/game/abilities.js';
+import { ncoRefill, poundStep, servePoints, takePita } from '../src/game/abilities.js';
 import { isTapeReady, useRadio, useTape } from '../src/game/tape.js';
 import { sanitizeName } from '../src/game/scoring.js';
 
@@ -165,6 +165,38 @@ test('serving the NCO fills only the emptiest tray', () => {
 test('cats come sooner while an NCO waits', () => {
   const wait = (type) => { const state = createGameState(); state.served = 10; state.catTimer = 9; state.queue.push({ type }); let t = 0; while (!state.cat) { catStep(state, .1); t += .1; } return t; };
   assert.ok(wait('staff') < wait('regular') * .75);
+});
+
+const fighterAt = (level) => { for (;;) { const c = createCustomer(level); if (c.type === 'combat') return c; } };
+
+test('the fighter orders two pitas from level 3, others always one', () => {
+  assert.equal(fighterAt(2).pitasLeft, 1);
+  const fighter = fighterAt(3);
+  fighter.anger = 50;
+  assert.equal(servePoints(fighter), 5);
+  assert.equal(takePita(fighter), true);
+  assert.equal(fighter.anger, 20);
+  assert.equal(servePoints(fighter), 15);
+  assert.equal(takePita(fighter), false);
+  for (let i = 0; i < 300; i += 1) { const c = createCustomer(9); if (c.type !== 'combat') { assert.equal(servePoints(c), 5); assert.equal(takePita(c), false); } }
+});
+
+test('a nearly furious fighter spills food and scares the cat', () => {
+  const state = createGameState(), fighter = fighterAt(5), stock = () => state.trays.reduce((sum, t) => sum + t.stockUnits, 0);
+  state.queue.push(fighter);
+  const wait = (seconds) => { const events = []; for (let t = 0; t < seconds; t += .1) events.push(...poundStep(state, .1)); return events; };
+  fighter.anger = 60;
+  assert.equal(wait(5).length, 0);
+  fighter.anger = 80; state.cat = { kind: 'regular', tray: 0, bites: 0 };
+  assert.equal(wait(1.6)[0].scaredCat, true);
+  assert.equal(state.cat, null);
+  assert.equal(stock(), 39);
+  state.tapePlaying = true;
+  assert.equal(wait(5).length, 0);
+  state.tapePlaying = false;
+  state.trays.forEach((t) => { t.stockUnits = .5; });
+  wait(10);
+  assert.ok(state.trays.every((t) => t.stockUnits >= 0));
 });
 
 test('player names keep Hebrew and drop markup', () => {
