@@ -113,6 +113,8 @@ export function createGameScene(canvas, onAction) {
       s.more = svgGroup(`${ink('M-34 -24H34V24H-34Z', '#ffd83a')}<text y="15" ${TEXT} direction="ltr" font-size="38"></text>`);
       s.more.setAttribute('transform', `translate(${s.x + 157} ${METER_Y[kind] + 170})`); s.moreText = s.more.querySelector('text'); L.meters.append(s.more);
     }
+    s.drop = svgGroup(`<path d="M0 -24C18 2 20 12 14 20Q0 34 -14 20C-20 12 -18 2 0 -24Z" fill="#8fdcf5" class="ink"/><path d="M-7 8Q-8 16 -2 19" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>`);
+    show(s.drop, false); L.meters.append(s.drop);
     if (kind === 'officer') { // his clipboard: while you see it, mistakes cost double
       s.board = svgGroup(`<g data-live="1">${ink('M-30 -34H30V40H-30Z', '#b98b52')}${ink('M-23 -24H23V33H-23Z', '#fffef2', 'style="stroke-width:2.5"')}${ink('M-13 -42H13V-26H-13Z', '#b9c0c0', 'style="stroke-width:3"')}${thin('M-15 -12H15M-15 0H15M-15 12H4')}<path d="M8 24L24 2L31 7L15 29L6 32Z" fill="#2456b8" class="ink" style="stroke-width:2.5"/>${ink('M-36 48H36V62H-36Z', '#fffbd0', 'style="stroke-width:3"')}<rect data-time x="-33" y="51" width="66" height="8" fill="#2456b8"/></g>`);
       s.boardTime = s.board.querySelector('[data-time]');
@@ -122,7 +124,7 @@ export function createGameScene(canvas, onAction) {
     actors.set(s.id, s);
     return s;
   }
-  function removeActor(s) { [s.root, s.hands, s.meter, s.bubble, s.more, s.board].forEach((e) => e?.remove()); actors.delete(s.id); }
+  function removeActor(s) { [s.root, s.hands, s.meter, s.bubble, s.more, s.board, s.drop].forEach((e) => e?.remove()); actors.delete(s.id); }
   function leave(s, seconds) { s.goal = 1; s.walkSeconds = seconds; }
 
   function dismiss(id) { const s = actors.get(id); if (s) { s.dismissed = true; leave(s, .9); s.root.style.pointerEvents = s.hands.style.pointerEvents = 'none'; } }
@@ -131,7 +133,11 @@ export function createGameScene(canvas, onAction) {
     const s = officerAt(slot); if (!s) return;
     s.boardAt = T; write(s.say, 'נרשם בדוח!'); s.bubbleAt = T; s.bubbleUntil = Math.max(s.bubbleUntil, T + 2.4);
   }
-  function officerVerdict(slot, perfect) { const s = officerAt(slot); if (s) s.verdict = perfect ? 'עומד בתקן!' : 'ככה לא מגישים'; }
+  // What he says while eating, instead of his usual line.
+  function verdict(slot, text) { const s = [...actors.values()].find((a) => a.slot === slot && !a.served && a.goal === 0); if (s) s.verdict = text; }
+  let upsetIds = new Set();
+  function setCrying(ids) { if (ids.length || upsetIds.size) upsetIds = new Set(ids); }
+  function relief(slots) { slots.forEach((slot) => popup('♥', SLOT_X[slot] + 157, 250, { color: '#a6f26b', size: 80 })); }
 
   // One hit on the counter: everything jumps and a portion falls off a tray, toward the player.
   let poundAt = -9;
@@ -167,10 +173,12 @@ export function createGameScene(canvas, onAction) {
     const arrived = s.out === 0 && !s.greeted;
     if (setMood(s, mood, T) || arrived) { s.greeted ||= s.out === 0; write(s.say, mood === 'dance' ? DANCE[s.kind] : mood === 'happy' && !s.served ? 'עוד אחת, אחי!' : mood === 'happy' && s.verdict ? s.verdict : LINES[s.kind][mood]); s.bubbleAt = T; s.bubbleUntil = T + (mood === 'furious' ? 60 : 3.4); }
     animateActor(s, T, dt, env);
-    if (s.out === 1 && s.goal === 1) { if (s.served || s.dismissed) removeActor(s); else { show(s.meter, false); show(s.bubble, false); if (s.more) show(s.more, false); if (s.board) show(s.board, false); } return; }
+    if (s.out === 1 && s.goal === 1) { if (s.served || s.dismissed) removeActor(s); else { show(s.meter, false); show(s.bubble, false); if (s.more) show(s.more, false); if (s.board) show(s.board, false); show(s.drop, false); } return; }
     const still = s.out === 0, a = clamp(s.anger / 100), h = 130 * a;
     show(s.meter, still && !s.served);
     if (s.more) show(s.more, still && !s.served);
+    const upset = still && !s.served && upsetIds.has(s.id); show(s.drop, upset); // someone else's crying speeds this meter up
+    if (upset) s.drop.setAttribute('transform', `translate(${s.x + 157} ${METER_Y[s.kind] - 34 + Math.abs(Math.sin(T * 6)) * 7 * q}) scale(${.95 + Math.sin(T * 12) * .06 * q})`);
     if (s.board) {
       const jolt = Math.exp(-(T - s.boardAt) * 4) * q;
       show(s.board, still && !s.served && s.inspecting);
@@ -410,7 +418,7 @@ export function createGameScene(canvas, onAction) {
 
   return {
     stage: svg, painter, render, setCustomers, setTrayData, setGearState, setPita, setWorker, setGuide: (on) => { guide = on; }, servePita, animateWorker, supplyTray, resetForNewGame, showcase,
-    catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, poundCounter, officerReport, officerVerdict, dismiss, setDouble, hideCat, spatulaSwing, startJailSequence, updateJail,
+    catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, poundCounter, officerReport, verdict, setCrying, relief, dismiss, setDouble, hideCat, spatulaSwing, startJailSequence, updateJail,
     popupAtTray: (i, text, kind) => popup(text, trayCenter(i) + 20, 700, { color: COLORS[kind] }),
     popupAtSlot: (slot, text, kind) => popup(text, SLOT_X[slot] ?? 900, 330, { color: COLORS[kind], size: 96 }),
     popupAtRadio: (text, kind) => { popup(text, 1860, 470, { color: COLORS[kind], size: 84 }); },

@@ -7,7 +7,7 @@ import { generateOrder } from '../src/game/orders.js';
 import { addIngredient, refillTray } from '../src/game/trays.js';
 import { createCustomer, customerAngerStep, spawnCustomer, spawnStep } from '../src/game/customers.js';
 import { catStep, scareCat } from '../src/game/cat.js';
-import { inspectStep, inspector, ncoRefill, poundStep, scoreServing, servePoints, takePita } from '../src/game/abilities.js';
+import { calmLine, crier, cryStep, inspectStep, inspector, ncoRefill, poundStep, scoreServing, servePoints, takePita } from '../src/game/abilities.js';
 import { isTapeReady, useRadio, useTape } from '../src/game/tape.js';
 import { sanitizeName } from '../src/game/scoring.js';
 
@@ -190,6 +190,36 @@ test('the inspection is short and slows everyone down', () => {
   assert.equal(inspector(state), null);
   soldier.anger = 0; customerAngerStep(state, 1);
   assert.ok(Math.abs(soldier.anger - slow * 2) < 1e-9);
+});
+
+test('a crying private makes the others angrier, without adding up', () => {
+  const rise = (criers) => {
+    const state = createGameState(), nco = createCustomer(5, { type: 'staff' });
+    state.queue.push(nco); for (let i = 0; i < criers; i += 1) state.queue.push(createCustomer(5, { type: 'regular', crying: true }));
+    const before = state.queue.map((c) => c.anger); customerAngerStep(state, .1);
+    return state.queue.map((c, i) => (c.anger - before[i]) / (c.angerRate * .1));
+  };
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} ${b}`);
+  near(rise(0)[0], 1); near(rise(1)[0], 1.5); near(rise(3)[0], 1.5); near(rise(3)[1], 1);
+});
+
+test('crying starts once, stops with the tape, and not before level 3', () => {
+  assert.equal(createCustomer(2, { type: 'regular' }).cries, false);
+  const state = createGameState(), soldier = createCustomer(3, { type: 'regular' });
+  state.queue.push(soldier);
+  assert.equal(cryStep(state), null);
+  soldier.anger = 80;
+  assert.equal(cryStep(state), soldier);
+  assert.equal(cryStep(state), null);
+  state.tapePlaying = true;
+  assert.equal(crier(state), null);
+});
+
+test('comforting the private calms the rest of the line', () => {
+  const state = createGameState();
+  state.queue.push({ anger: 50 }, { anger: 4 });
+  calmLine(state);
+  assert.deepEqual(state.queue.map((c) => c.anger), [40, 0]);
 });
 
 test('practice mode can switch losing off', () => {

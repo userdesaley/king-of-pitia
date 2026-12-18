@@ -48,6 +48,11 @@ export const GAME_CONFIG = {
   officerMultiplier: 2,
   officerInspectSeconds: 8,// the inspection is short; after it he waits like everyone else
   officerAngerSpeed: .5,   // during it everyone holds back, so the player can work carefully
+  // The private: patient, but once he cries the rest of the line loses patience faster.
+  privateMinLevel: 3,
+  privateCryAnger: 76,     // his face is furious from here on
+  privateCrySpeed: 1.5,    // for everyone who isn't crying; several criers don't add up
+  privateRelief: 10,       // serving a crying private calms everyone else by this much
   ncoCatSpeed: 1.5,        // while an NCO waits he feeds the cats, so the next one comes sooner
   angerLevelStep: .025,    // additional anger speed per level, on top of level patience
   catFirstDelay: 14,       // seconds (counted while level >= catMinLevel) before the first cat

@@ -59,6 +59,25 @@ export function scoreServing(state, customer) {
   return { points: servePoints(customer) * (doubled ? GAME_CONFIG.officerMultiplier : 1), doubled, perfect };
 }
 
+// Private: when he is nearly out of patience he bursts into tears, and that gets on everyone else's nerves.
+export function isCrying(customer) {
+  return Boolean(customer.cries) && customer.anger >= GAME_CONFIG.privateCryAnger;
+}
+export function crier(state) {
+  if (state.tapePlaying || state.radioAwayTimer > 0) return null;
+  return state.queue.find((customer) => isCrying(customer) && state.elapsed >= (customer.arrivesAt ?? 0)) || null;
+}
+// Returns the private who has just started the crying, or null.
+export function cryStep(state) {
+  const customer = crier(state), started = customer && !state.crying;
+  state.crying = Boolean(customer);
+  return started ? customer : null;
+}
+// Call after the served private has left the queue.
+export function calmLine(state) {
+  for (const customer of state.queue) customer.anger = Math.max(0, customer.anger - GAME_CONFIG.privateRelief);
+}
+
 // NCO: he runs the storeroom. Serving him fills the emptiest tray to the top.
 export function ncoRefill(state) {
   let index = 0;

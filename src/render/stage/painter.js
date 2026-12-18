@@ -3,7 +3,7 @@
 // slow, so each rigid part (a head, a hat, a hand, the scenery) is drawn once into a bitmap; a frame only moves bitmaps.
 //
 // What may move is whatever has an id or a data-* attribute. Everything between those is merged into one bitmap ("run").
-import { clamp } from './draw.js';
+import { clamp, pointsOf } from './draw.js';
 
 const INK = '#14140f', MAX_PIXEL_RATIO = 1.5;
 const mul = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
@@ -32,8 +32,7 @@ function pathBounds(d, el) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const add = (x, y) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); };
   if (/^[MLZ\d\s.,-]*$/.test(d)) { const v = d.match(/-?\d*\.?\d+/g) || []; for (let i = 0; i + 1 < v.length; i += 2) add(+v[i], +v[i + 1]); } else {
-    const length = el.getTotalLength();
-    for (let i = 0; i <= 40; i += 1) { const p = el.getPointAtLength(length * i / 40); add(p.x - 8, p.y - 8); add(p.x + 8, p.y + 8); }
+    for (const { points } of pointsOf(d, el, 12)) for (const [x, y] of points) { add(x - 2, y - 2); add(x + 2, y + 2); }
   }
   return [x0, y0, x1, y1];
 }
@@ -185,7 +184,7 @@ export function createPainter(root, canvas) {
     if (clip) ctx.restore();
   }
   const base = () => [view.scale * view.ratio, 0, 0, view.scale * view.ratio, -view.x * view.scale * view.ratio, -view.y * view.scale * view.ratio];
-  function paint() { noticeChanges(); drawGroup(root, base(), IDENTITY, 1, { sprite: null, count: 0, heat: 0, boil: 0 }); }
+  function paint() { noticeChanges(); if (lost) return; drawGroup(root, base(), IDENTITY, 1, { sprite: null, count: 0, heat: 0, boil: 0 }); }
 
   // ---------------------------------------------------------------- what is under the pointer
   const inverseView = (clientX, clientY) => { const r = canvas.getBoundingClientRect(); return { x: (clientX - r.left) / view.scale + view.x, y: (clientY - r.top) / view.scale + view.y }; };
@@ -211,5 +210,10 @@ export function createPainter(root, canvas) {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; generation += 1; shared.clear(); }
   }
   function refresh() { generation += 1; shared.clear(); }
+  // The browser may drop canvases when the graphics chip is overloaded or the computer sleeps. All stored bitmaps are
+  // gone then, so once the canvas is back everything is drawn again.
+  let lost = false;
+  canvas.addEventListener('contextlost', () => { lost = true; });
+  canvas.addEventListener('contextrestored', () => { lost = false; refresh(); paint(); });
   return { paint, hit, resize, refresh, toScene: inverseView, view };
 }

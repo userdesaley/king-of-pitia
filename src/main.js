@@ -4,7 +4,7 @@ import { generateOrder } from './game/orders.js';
 import { customerAngerStep, spawnCustomer, spawnStep } from './game/customers.js';
 import { addIngredient, refillTray } from './game/trays.js';
 import { catStep, scareCat } from './game/cat.js';
-import { inspectStep, inspector, ncoRefill, poundStep, scoreServing, takePita } from './game/abilities.js';
+import { calmLine, crier, cryStep, inspectStep, inspector, isCrying, ncoRefill, poundStep, scoreServing, takePita } from './game/abilities.js';
 import { isRadioReady, isTapeReady, tapeProgress, useRadio, useTape } from './game/tape.js';
 import {
   isBaseDiningAmbienceEnabled,
@@ -57,6 +57,7 @@ function refreshUi() {
   scene.setCatThreat(state.cat?.kind === 'big' ? state.cat.warnTimer / state.cat.warnTotal : 0, Boolean(state.cat) && !state.catShooed);
   scene.setWorker(state.workerOpen);
   scene.setDouble(state.doubleNext);
+  scene.setCrying(crier(state) ? state.queue.filter(c => !isCrying(c)).map(c => c.id) : []);
   scene.setGuide(state.served === 0);
   scene.setGearState({
     tapeReady: isTapeReady(state),
@@ -231,13 +232,19 @@ function serveCustomer(customer) {
     return;
   }
   const levelBefore = levelForServed(state.served);
+  const wasCrying = isCrying(customer);
   const { points: earned, doubled, perfect } = scoreServing(state, customer), wantsMore = takePita(customer);
   state.score += earned;
   scene.popupAtSlot(customer.slot, `+${earned}`, 'gold');
   state.served += 1;
   state.slowTimer = 0;
   if (!wantsMore) state.queue = state.queue.filter(c => c.id !== customer.id);
-  if (customer.type === 'officer') scene.officerVerdict(customer.slot, perfect);
+  if (customer.type === 'officer') scene.verdict(customer.slot, perfect ? 'עומד בתקן!' : 'ככה לא מגישים');
+  if (wasCrying) {
+    calmLine(state);
+    scene.verdict(customer.slot, 'אמא תשמע על זה!');
+    scene.relief(state.queue.map(c => c.slot));
+  }
   scene.servePita(customer.slot, wantsMore); // pita flies to the customer before the state drops it
   state.pita = null;
   // Only a successful serving creates the next random recipe. Arrivals never alter it.
@@ -250,6 +257,7 @@ function serveCustomer(customer) {
     scene.supplyTray(supply.index, customer.slot);
     message(`הנגד פתח את המחסן: מגש ה${trayName(supply.index)} מלא!`, 2600);
   } else if (wantsMore) message('הלוחם נרגע קצת, אבל הוא רוצה עוד פיתה!', 2400);
+  else if (wasCrying) message(state.queue.length ? 'החייל הפסיק לבכות, וכולם נרגעו קצת.' : 'החייל הפסיק לבכות.', 2400);
   else if (customer.type === 'officer') message(perfect ? 'פיתה לפי התקן! ההגשה הבאה שווה ניקוד כפול.' : 'הקצין לקח את הפיתה, אבל היה בה רכיב מיותר. אין ניקוד כפול.', 2600);
   else message(`${doubled ? 'ניקוד כפול! ' : ''}הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
   if (level > levelBefore) { showFlash(`רמה ${level}!`, 1600); }
@@ -372,6 +380,7 @@ function update(dt) {
     }
     handleCatEvents(catStep(state, dt));
     handlePounds(poundStep(state, dt));
+    if (cryStep(state)) { playFx('cry'); message('החייל פרץ בבכי וכולם מתעצבנים מהר יותר! הגישו לו פיתה.', 3000); refreshUi(); }
     const inspection = inspectStep(state, dt);
     if (inspection === 'start') message('הקצין בביקורת! רכיב מיותר עולה 10, אבל כולם מתאפקים וכועסים לאט יותר.', 3200);
     if (inspection === 'end') { message('הביקורת הסתיימה.', 1600); refreshUi(); }
@@ -402,12 +411,12 @@ function setPracticeLevel(level) {
   message(`עברתם לרמה ${next}.`, 1400);
   refreshUi();
 }
-function callSoldier(type, double) {
+function callSoldier(type, wanted = {}) {
   if (state.radioAwayTimer > 0) { message('החיילים במסדר. חכו שיחזרו.'); return; }
   if (state.queue.length >= GAME_CONFIG.maxQueue) { // make room: whoever has waited longest goes
     scene.dismiss(state.queue.shift().id);
   }
-  spawnCustomer(state, { type, double });
+  spawnCustomer(state, { type, ...wanted });
   refreshUi();
 }
 function callCat(kind) {
@@ -425,7 +434,7 @@ function bindPractice() {
     const b = e.target.closest('button');
     if (!b || state.phase !== 'game' || !state.practice) return;
     if (b.dataset.step) setPracticeLevel(levelForServed(state.served) + +b.dataset.step);
-    else if (b.dataset.call) callSoldier(b.dataset.call, b.dataset.call === 'combat' ? Boolean(b.dataset.double) : undefined);
+    else if (b.dataset.call) callSoldier(b.dataset.call, b.dataset.call === 'combat' ? { double: Boolean(b.dataset.double) } : { crying: Boolean(b.dataset.crying) });
     else if (b.dataset.cat) callCat(b.dataset.cat);
   });
 }

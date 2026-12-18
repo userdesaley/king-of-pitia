@@ -391,6 +391,9 @@ export function playFx(name) {
     tone(48, .28, 'triangle', .12, .02);
     staticNoise(0, .12, .05, 120, 900);
   }
+  if (name === 'cry') {
+    [620, 560, 640, 540, 470].forEach((f, i) => tone(f, .2, 'triangle', .05, i * .17));
+  }
   if (name === 'refill') {
     tone(330, .08, 'triangle', .035);
     tone(440, .12, 'triangle', .03, .09);

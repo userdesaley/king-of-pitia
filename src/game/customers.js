@@ -1,5 +1,5 @@
 import { GAME_CONFIG, doubleOrderChance, levelForServed, levelParams } from '../config.js';
-import { inspector } from './abilities.js';
+import { crier, inspector, isCrying } from './abilities.js';
 
 let nextCustomerId = 1;
 
@@ -14,7 +14,7 @@ export function chooseRank(level) {
   return 'regular';
 }
 
-// wanted = { type, double } lets practice mode call a specific soldier.
+// wanted = { type, double, crying } lets practice mode call a specific soldier.
 export function createCustomer(level, wanted = {}) {
   const type = wanted.type ?? chooseRank(level);
   const double = type === 'combat' && (wanted.double ?? Math.random() < doubleOrderChance(level));
@@ -28,7 +28,8 @@ export function createCustomer(level, wanted = {}) {
     id: `customer-${nextCustomerId++}`,
     type,
     label: rank.label,
-    anger: 0,
+    anger: wanted.crying ? GAME_CONFIG.privateCryAnger + 2 : 0,
+    cries: type === 'regular' && (Boolean(wanted.crying) || level >= GAME_CONFIG.privateMinLevel),
     pitasLeft: double ? GAME_CONFIG.fighterPitas : 1,
     doubleOrder: double,
     pounds: type === 'combat' && (double || level >= GAME_CONFIG.fighterMinLevel),
@@ -55,8 +56,10 @@ export function customerAngerStep(state, dt) {
   if (state.gameOver || state.radioAwayTimer > 0 || state.tapePlaying) return null; // radio: away, tape: calmed
   const speed = inspector(state) ? GAME_CONFIG.officerAngerSpeed : 1;
   const limit = state.noLose ? 99 : 100; // practice mode can switch losing off
+  const crying = Boolean(crier(state));
   for (const customer of state.queue) {
-    customer.anger = Math.min(limit, customer.anger + customer.angerRate * speed * dt);
+    const upset = crying && !isCrying(customer) ? GAME_CONFIG.privateCrySpeed : 1;
+    customer.anger = Math.min(limit, customer.anger + customer.angerRate * speed * upset * dt);
     if (customer.anger >= 100) return customer;
   }
   return null;
