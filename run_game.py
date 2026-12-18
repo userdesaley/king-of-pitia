@@ -23,14 +23,16 @@ http.server.SimpleHTTPRequestHandler.extensions_map.update({
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # Without this the browser can mix old cached files with new ones after the game is updated.
+        self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
+
     def log_message(self, *args):
         pass
 
 
 def main():
-    if not os.path.exists(os.path.join(ROOT, 'vendor', 'three', 'three.module.js')):
-        print('WARNING: vendor/three/three.module.js is missing. Run  python setup_offline.py  once (with internet).')
-        print('אזהרה: חסר קובץ Three.js. הריצו פעם אחת (עם אינטרנט):  python setup_offline.py\n')
     handler = functools.partial(QuietHandler, directory=ROOT)
     socketserver.TCPServer.allow_reuse_address = True
     for port in range(START_PORT, START_PORT + 20):

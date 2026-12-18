@@ -37,7 +37,7 @@ export const GAME_CONFIG = {
   catEatUnits: 1,          // units eaten per bite
   catMoveDelay: .7,        // pause before hopping to another tray once its tray is empty
   nameMaxLength: 12,
-  jailSequenceSeconds: 3.6,
+  jailSequenceSeconds: 6.4,    // police walk in, cuffs, cell door
   // baseAnger is the anger SPEED (higher = fills faster = less patient). Patience goes down with rank:
   // soldier > fighter > staff > officer > base commander.
   customerRanks: {

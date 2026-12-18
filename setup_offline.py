@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""One-time setup that makes the game fully offline.
+"""Downloads the fonts for offline play.
 
-Run it ONCE while you are connected to the internet:
+Run it while you are connected to the internet:
 
     python setup_offline.py
 
-It downloads Three.js (r160) into  vendor/three/  and the fonts (Rubik, Barlow Condensed) into  assets/fonts/ ,
-and writes assets/fonts/fonts.css with local paths. After that the game never touches the internet again.
+The fonts are already included, so this is only needed if assets/fonts/ is missing or you want to download it again.
+It downloads the fonts (Rubik, Barlow Condensed) into assets/fonts/ and writes assets/fonts/fonts.css with local paths.
 Re-run with --force to download everything again.
 """
 import hashlib
@@ -16,7 +16,6 @@ import sys
 import urllib.request
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-THREE_URL = os.environ.get('KOP_THREE_URL', 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js')
 FONTS_CSS_URL = os.environ.get(
     'KOP_FONTS_CSS_URL',
     'https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900'
@@ -38,19 +37,6 @@ def save(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'wb') as handle:
         handle.write(data)
-
-
-def setup_three():
-    target = os.path.join(ROOT, 'vendor', 'three', 'three.module.js')
-    if os.path.exists(target) and os.path.getsize(target) > 100_000 and not FORCE:
-        print('[three] already there, skipping.')
-        return
-    print('[three] downloading', THREE_URL)
-    data = fetch(THREE_URL)
-    if len(data) < 100_000 or b'REVISION' not in data:
-        raise RuntimeError('The downloaded Three.js file looks wrong (too small or not Three.js).')
-    save(target, data)
-    print('[three] saved %s (%d KB)' % (os.path.relpath(target, ROOT), len(data) // 1024))
 
 
 def setup_fonts():
@@ -91,7 +77,6 @@ def setup_fonts():
 
 if __name__ == '__main__':
     try:
-        setup_three()
         setup_fonts()
     except Exception as error:  # noqa: BLE001
         print('\nERROR / שגיאה:', error)

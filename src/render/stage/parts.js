@@ -1,0 +1,11 @@
+// Interchangeable parts every character uses.
+import { ink, skin, thin } from './draw.js';
+
+export const MOUTHS = (c) => `<g data-k="m-bored">${c.bored}</g><g transform="translate(${c.mouth.x} ${c.mouth.y}) scale(${c.mouth.s}) translate(0 -118)">
+  <g data-k="m-grit">${ink('M-46 108Q0 96 48 108Q54 126 42 134Q0 124 -40 134Q-54 124 -46 108Z', '#fffbe6')}${thin('M-49 120Q0 110 51 120M-26 104v25M-4 102v25M18 102v26')}</g>
+  <g data-k="m-yell">${ink('M-54 96Q0 82 56 96Q68 132 36 152Q0 164 -36 152Q-66 130 -54 96Z', '#5a0f12')}${ink('M-30 148Q-18 124 4 132Q26 122 34 148Q0 162 -30 148Z', '#e8606a')}${c.yellExtra || ink('M-48 97Q0 84 50 97L46 112Q0 100 -44 112Z', '#fffbe6')}</g>
+  <g data-k="m-chew">${ink('M-48 104Q0 130 52 102Q44 142 2 144Q-38 142 -48 104Z', '#fffbe6')}${thin('M-40 120Q2 138 44 118M-20 118v18M2 122v20M24 118v18')}</g></g>`;
+export const restArm = (color) => skin('M-15 0C-29 -30 -3 -40 31 -24L107 -14L101 26L15 30Z') + ink('M-21 4C-37 -36 -3 -52 39 -30L33 32Z', color) + skin('M89 -18Q127 -30 149 -16L145 18Q115 32 91 26Z') + ['M127 -18q34 -8 46 8q-2 14 -44 8Z', 'M131 -8q42 -4 50 10q-4 14 -50 6Z', 'M127 4q40 0 46 12q-6 12 -48 4Z'].map((d) => `<g data-k="finger">${skin(d)}</g>`).join('');
+export const FIST = skin('M-38 -2Q-36 -34 -2 -36Q48 -40 56 -8Q64 36 40 50Q2 62 -22 44Q-36 30 -38 -2Z') + thin('M-16 -32v34M6 -36v36M28 -34v34M-36 6Q-14 -2 12 6Q34 10 22 24Q-2 28 -26 20');
+export const POINT = skin('M-40 4L-64 -74Q-58 -94 -40 -86L-8 -14Z') + FIST; // index finger on the thumb side, wagging
+export const PITA = ink('M-55 -28Q-67 -66 -43 -62Q-31 -82 -17 -64Q1 -84 13 -62Q33 -78 41 -56Q61 -58 55 -28Z', '#4f9a35') + '<circle cx="-31" cy="-50" r="17" fill="#a85f28" class="ink"/><circle cx="5" cy="-54" r="17" fill="#c4762f" class="ink"/>' + ink('M23 -44l10 -38l12 3l-8 38Z', '#ffe14a') + '<circle cx="-11" cy="-38" r="9" fill="#d8301f" class="ink"/>' + ink('M-67 -34Q-1 -10 67 -38Q77 40 5 52Q-65 46 -67 -34Z', '#eec27c') + '<path d="M51 -28Q51 24 -13 50Q77 60 67 -38Z" fill="#cf9a50"/>' + thin('M-43 -4l8 4m16 14l8 2m20 -18l8 0') + skin('M23 24Q37 0 73 -4Q111 -4 107 24Q103 52 65 54Z') + skin('M21 -4q36 -4 44 8q0 12 -44 8ZM13 12q38 -2 48 8q-2 12 -48 6ZM15 28q36 0 46 8q-4 12 -44 4Z');

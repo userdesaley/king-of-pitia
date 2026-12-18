@@ -23,8 +23,8 @@ import {
   unlockAudio,
 } from './audio/audio.js';
 import { loadHighScores, sanitizeName, saveHighScore } from './game/scoring.js';
-import { createGameScene } from './render/scene.js';
-import { createIngredientButtons, renderHighScores, setJailProgress, resetJailProgress, showGameHud, showLayer, showToast, showFlash, hideFlash, updateHud } from './render/ui.js';
+import { createGameScene } from './render/stage/stage.js';
+import { renderHighScores, showGameHud, showLayer, showToast, showFlash, hideFlash, updateHud } from './render/ui.js';
 
 const $ = id => document.getElementById(id);
 let state = createGameState(), highScores = loadHighScores(), scene, lastFrame = 0, renderUiTimer = 0;
@@ -52,10 +52,15 @@ function refreshUi() {
   scene.setCustomers(state.radioAwayTimer > 0 ? [] : state.queue, state.offenderId);
   scene.setTrayData(state.trays, state.remainingCounts);
   scene.setPita(state.pita);
+  scene.setWorker(state.workerOpen);
+  scene.setGuide(state.served === 0);
   scene.setGearState({
     tapeReady: isTapeReady(state),
     tapePlaying: state.tapePlaying,
-    tapeLabel: state.tapePlaying ? `טייפ ${Math.ceil(state.tapePlayTimer)} ש׳` : (isTapeReady(state) ? 'טייפ מוכן!' : `טייפ ${tapeProgress(state)}/100`),
+    tapeProgress: tapeProgress(state) / GAME_CONFIG.tapeScoreStep,
+    tapeLeft: state.tapePlayTimer,
+    radioAway: state.radioAwayTimer > 0,
+    tapeLabel: state.tapePlaying ? `עוד ${Math.ceil(state.tapePlayTimer)} שניות` : (isTapeReady(state) ? 'טייפ מוכן!' : `טייפ ${tapeProgress(state)}/100`),
     radioReady: isRadioReady(state),
     radioLabel: state.radioAwayTimer > 0 ? 'במסדר...' : 'מכשיר קשר',
   });
@@ -75,12 +80,10 @@ function startGame() {
   state.phase = 'game';
   spawnCustomer(state);
   renderUiTimer = 0;
-  resetJailProgress();
   showGameHud(true);
   showLayer(null);
   $('player-name').value = '';
   $('name-error').textContent = '';
-  $('worker-panel').classList.add('hidden');
   refreshUi();
   message('לחצו על הפיתה, הרכיבו את המנה ולחצו על הלקוח שתרצו להגיש לו.');
 }
@@ -89,7 +92,7 @@ function togglePita() {
   if (state.phase !== 'game') return;
   if (!state.pita) {
     state.pita = Object.fromEntries(INGREDIENTS.map(i => [i.id, 0]));
-    if (state.served === 0) message('הרמתם פיתה. השלימו את המתכון המשותף שמופיע מעל המגשים.');
+    if (state.served === 0) message('הרמתם פיתה. השלימו את המתכון לפי השלטים שעל המגשים.');
   } else if (state.served === 0) {
     message('הפיתה כבר בהרכבה. השלימו אותה והגישו לאחד הלקוחות.');
   }
@@ -110,16 +113,16 @@ function onIngredient(id) {
 function toggleWorker() {
   if (state.phase !== 'game') return;
   state.workerOpen = !state.workerOpen;
-  $('worker-panel').classList.toggle('hidden', !state.workerOpen);
-  message(state.workerOpen ? 'בחרו מגש אצל העובד כדי למלא את המגש בדוכן ב־25%.' : 'מגשי המילוי נסגרו.');
+  refreshUi();
+  message(state.workerOpen ? 'בחרו אוכל ליד התורן: כל לחיצה ממלאת 25% מהמגש.' : 'מגשי המילוי נסגרו.');
 }
 
 function workerRefill(id) {
   if (state.phase !== 'game') return;
   const result = refillTray(state, id);
   if (!result.ok) { message(result.reason); return; }
-  scene.animateWorker();
-  message(`המגש מולא ל־${result.stock}%.`);
+  scene.animateWorker(INGREDIENTS.findIndex(i => i.id === id));
+  message(`המגש מולא ל־${Math.round(result.stock)}%.`);
   refreshUi();
 }
 
@@ -204,7 +207,6 @@ function serveCustomer(customer) {
   state.activeOrder = generateOrder(level);
   state.remainingCounts = { ...state.activeOrder };
   state.workerOpen = false;
-  $('worker-panel').classList.add('hidden');
   message(`הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
   if (level > levelBefore) { showFlash(`רמה ${level}!`, 1600); }
   refreshUi();
@@ -248,7 +250,7 @@ function quit() {
   stopBaseDiningAmbience();
   hideFlash();
   state.phase = 'start';
-  scene.resetForNewGame();
+  scene.showcase();
   state.gameOver = true;
   showGameHud(false);
   highScores = loadHighScores();
@@ -269,8 +271,7 @@ function beginJailSequence(offender) {
   scene.hideCat();
   showGameHud(false);
   $('jail-title').textContent = offender.type === 'commander' ? 'המפקד אמר את דברו!' : 'משטרה צבאית!';
-  $('jail-caption').textContent = `${offender.label} איבד סבלנות. המשטרה הצבאית באה לעצור אותכם .`;
-  setJailProgress(0);
+  $('jail-caption').textContent = `${offender.label} איבד סבלנות. המשטרה הצבאית באה לעצור אתכם.`;
   scene.setCustomers(state.queue, offender.id);
   scene.startJailSequence();
   showLayer('jail-screen');
@@ -297,6 +298,7 @@ function worldAction(action, index) {
   if (action === 'customer') { const c = state.queue.find(x => x.id === index); if (c) serveCustomer(c); }
   else if (action === 'tray') onIngredient(INGREDIENTS[index]?.id);
   else if (action === 'worker') toggleWorker();
+  else if (action === 'refill') workerRefill(INGREDIENTS[index]?.id);
   else if (action === 'pita') togglePita();
   else if (action === 'tape') onTape();
   else if (action === 'radio') onRadio();
@@ -331,7 +333,6 @@ function update(dt) {
     state.jailTimer += dt;
     const p = Math.min(1, state.jailTimer / GAME_CONFIG.jailSequenceSeconds);
     scene.updateJail(p);
-    setJailProgress(p);
     if (p >= 1) finishJail();
   }
 }
@@ -339,23 +340,10 @@ function frame(t) {
   const dt = lastFrame ? Math.min(.05, (t - lastFrame) / 1000) : 0;
   lastFrame = t;
   update(dt);
-  scene.render(dt);
+  if (state.phase !== 'paused') scene.render(dt); // the stage freezes together with the game
   requestAnimationFrame(frame);
 }
 function bind() {
-  createIngredientButtons(onIngredient);
-  const workerItems = $('worker-ingredients');
-  workerItems.innerHTML = '';
-  INGREDIENTS.forEach(i => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'worker-item';
-    b.dataset.workerIngredient = i.id;
-    b.setAttribute('aria-label', `מילוי מגשים ${i.name}`);
-    b.innerHTML = `<span class="worker-art">${({ falafel: '🟤', fries: '🍟', salad: '🥗', hummus: '🥣' })[i.id]}</span><span class="worker-stock" data-worker-stock>100%</span><span class="worker-refill">+25%</span><span class="worker-stock-track"><i data-worker-fill></i></span>`;
-    b.addEventListener('click', () => workerRefill(i.id));
-    workerItems.appendChild(b);
-  });
   $('start-button').addEventListener('click', onStartClick);
   $('help-button').addEventListener('click', () => openHelp('start'));
   $('pause-help-button').addEventListener('click', () => openHelp('pause'));
@@ -376,7 +364,8 @@ function bind() {
   syncAmbienceButton();
 }
 function boot() {
-  scene = createGameScene($('game-canvas'), worldAction);
+  scene = createGameScene($('game-stage'), worldAction);
+  scene.showcase();
   bind();
   renderHighScores(highScores.scores, highScores.storageAvailable);
   showGameHud(false);
@@ -384,3 +373,5 @@ function boot() {
   requestAnimationFrame(frame);
 }
 boot();
+// Testing aid: open the game with ?debug to inspect or change the state from the console.
+if (new URLSearchParams(location.search).has('debug')) window.game = { get state() { return state; }, scene, refreshUi, step(dt) { update(dt); scene.render(dt); } };

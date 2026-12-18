@@ -6,7 +6,8 @@ export function addIngredient(state, ingredientId) {
   const tray = state.trays.find(t => t.id === ingredientId);
   if (!tray) return { ok:false, reason:'המגש אינו זמין.' };
   if (tray.stockUnits <= 0) return { ok:false, reason:'המגש ריק. בקשו מעובד המטבח למלא אותו.' };
-  tray.stockUnits -= 1;
+  // A refill adds 2.5 units, so the last portion can be half a unit. It still counts, but stock never goes below 0.
+  tray.stockUnits = Math.max(0, tray.stockUnits - 1);
   state.pita[ingredientId] += 1;
   if (state.remainingCounts[ingredientId] > 0) {
     state.remainingCounts[ingredientId] -= 1;

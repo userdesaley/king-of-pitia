@@ -1,0 +1,9 @@
+{
+  "name": "king-of-pitia",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python run_game.py",
+    "test": "node --test"
+  }
+}
