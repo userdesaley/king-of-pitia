@@ -2,6 +2,24 @@ let audioContext = null;
 let tapeAudio = null;
 let enabled = false;
 
+// One switch for every sound in the game, remembered between visits. The music button is separate.
+const SILENT_KEY = 'kingOfPitia.silent.v1';
+let silent = false, masterOut = null;
+try { silent = localStorage.getItem(SILENT_KEY) === '1'; } catch { /* private mode */ }
+function output() { // all generated sounds pass through here
+  if (!masterOut) { masterOut = audioContext.createGain(); masterOut.gain.value = silent ? 0 : 1; masterOut.connect(audioContext.destination); }
+  return masterOut;
+}
+export const isSilent = () => silent;
+export function toggleSilent() {
+  silent = !silent;
+  if (masterOut) masterOut.gain.setTargetAtTime(silent ? 0 : 1, audioContext.currentTime, .02);
+  for (const file of [tapeAudio, radioVoiceAudio, ambienceFileAudio]) if (file) file.muted = silent; // recordings play outside the generator
+  if (silent) window.speechSynthesis?.cancel?.();
+  try { localStorage.setItem(SILENT_KEY, silent ? '1' : '0'); } catch { /* private mode: lasts until the page closes */ }
+  return silent;
+}
+
 // אווירת רקע חיה: בסיס צבאי (יריות ונפץ מרחוק) + חדר אוכל ודיבורים
 let ambienceEnabled = true;
 let ambienceRunning = false;
@@ -36,7 +54,7 @@ function tone(frequency, duration, type = 'square', volume = 0.045, when = 0) {
   gain.gain.setValueAtTime(0.0001, now);
   gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  osc.connect(gain).connect(audioContext.destination);
+  osc.connect(gain).connect(output());
   osc.start(now);
   osc.stop(now + duration + 0.03);
 }
@@ -305,7 +323,7 @@ export function startBaseDiningAmbience() {
   if (!ambienceMasterGain) {
     ambienceMasterGain = audioContext.createGain();
     ambienceMasterGain.gain.setValueAtTime(0.0001, audioContext.currentTime);
-    ambienceMasterGain.connect(audioContext.destination);
+    ambienceMasterGain.connect(output());
   }
 
   ambienceRunning = true;
@@ -314,9 +332,11 @@ export function startBaseDiningAmbience() {
   if (!ambienceFileAudio) {
     const probe = new Audio('./assets/audio/ambience/base-dining.mp3');
     probe.loop = true;
+    probe.muted = silent;
     probe.volume = Math.min(1, 0.25 * ambienceDuckFactor);
     probe.play().then(() => {
       ambienceFileAudio = probe;
+      probe.muted = silent;
       updateAmbienceGain();
     }).catch(() => {});
   } else {
@@ -383,7 +403,7 @@ export function playFx(name) {
     source.buffer = buffer;
     filter.type = 'highpass'; filter.frequency.value = 1100;
     gain.gain.value = .09;
-    source.connect(filter).connect(gain).connect(audioContext.destination);
+    source.connect(filter).connect(gain).connect(output());
     source.start();
   }
   if (name === 'pound') {
@@ -435,6 +455,7 @@ export function playTapeSong() {
   }
   tapeAudio = new Audio('./assets/audio/tape/hava-nagila-tune.mp3');
   tapeAudio.volume = 0.6;
+  tapeAudio.muted = silent;
   tapeAudio.loop = false;
   tapeAudio.onended = () => {
     ambienceDuckFactor = 1;
@@ -482,7 +503,7 @@ function staticNoise(when, duration, volume, lo = 700, hi = 3600, loop = false) 
   gain.gain.exponentialRampToValueAtTime(volume, now + .02);
   gain.gain.setValueAtTime(volume, now + Math.max(.03, duration - .06));
   gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
-  source.connect(band).connect(gain).connect(audioContext.destination);
+  source.connect(band).connect(gain).connect(output());
   source.start(now);
   source.stop(now + duration + .05);
   return source;
@@ -491,7 +512,7 @@ function staticNoise(when, duration, volume, lo = 700, hi = 3600, loop = false) 
 function speakHebrew(text, onDone) {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
   const voice = synth?.getVoices?.().find((v) => /^(he|iw)/i.test(v.lang));
-  if (!synth || !voice || typeof SpeechSynthesisUtterance === 'undefined') { onDone(false); return; }
+  if (silent || !synth || !voice || typeof SpeechSynthesisUtterance === 'undefined') { onDone(false); return; }
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text.replace(/[!]/g, ''));
   utterance.voice = voice;
@@ -540,8 +561,9 @@ export function playRadioCall(announcement) {
     const speak = () => speakHebrew(announcement.text, () => later(finish, 120));
     const custom = new Audio(`./assets/audio/fx/${announcement.id}.mp3`);
     custom.volume = .9;
+    custom.muted = silent;
     custom.onended = () => later(finish, 120);
-    custom.play().then(() => { radioVoiceAudio = custom; }).catch(speak);
+    custom.play().then(() => { radioVoiceAudio = custom; custom.muted = silent; }).catch(speak);
   }, 1050);
   later(finish, 5000);
 }
@@ -586,7 +608,7 @@ export function playPoliceSiren(seconds = 4) {
   gain.gain.setValueAtTime(.075, now + seconds - .35);
   gain.gain.exponentialRampToValueAtTime(.0001, now + seconds);
   lfo.connect(lfoDepth).connect(osc.frequency);
-  osc.connect(filter).connect(gain).connect(audioContext.destination);
+  osc.connect(filter).connect(gain).connect(output());
   osc.start(now);
   lfo.start(now);
   osc.stop(now + seconds + .05);
@@ -611,7 +633,7 @@ function sweep(f0, f1, duration, type = 'sawtooth', volume = .05, when = 0, lowp
   gain.gain.setValueAtTime(.0001, now);
   gain.gain.exponentialRampToValueAtTime(volume, now + duration * .2);
   gain.gain.exponentialRampToValueAtTime(.0001, now + duration);
-  osc.connect(filter).connect(gain).connect(audioContext.destination);
+  osc.connect(filter).connect(gain).connect(output());
   osc.start(now);
   osc.stop(now + duration + .03);
 }

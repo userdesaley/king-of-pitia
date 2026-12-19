@@ -73,6 +73,7 @@ h1 { color: #ffe24c; font-size: clamp(45px, 6vw, 82px); text-shadow: 4px 4px 0 #
 .topbar-controls { display: flex; align-items: center; gap: 8px; }
 .pause-button, .ambience-button { width: 38px; height: 38px; padding: 0; display: inline-grid; place-items: center; font-size: 19px; line-height: 1; }
 .ambience-button.is-active { background: rgba(255, 226, 91, .2); border-color: #ffe25b; color: #ffe25b; }
+.ambience-button svg { display: block; }
 .ambience-button.is-muted { position: relative; opacity: .62; color: #d6d2c1; border-color: #9da68b; }
 .ambience-button.is-muted .note-icon::after { content: ''; position: absolute; left: 6px; right: 6px; top: 50%; height: 2.5px; background: #ff7b6a; transform: rotate(-32deg); border-radius: 2px; }
 @media (max-width: 680px) {

@@ -10,6 +10,7 @@ import { beginShift, isUnlocked, loadService, saveStars, shiftAfter, shiftById, 
 import { isRadioReady, isTapeReady, tapeProgress, useRadio, useTape } from './game/tape.js';
 import {
   isBaseDiningAmbienceEnabled,
+  isSilent,
   pauseTapeSong,
   playCatSound,
   playFx,
@@ -24,6 +25,7 @@ import {
   stopRadioCall,
   stopTapeSong,
   toggleBaseDiningAmbience,
+  toggleSilent,
   unlockAudio,
 } from './audio/audio.js';
 import { loadHighScores, sanitizeName, saveHighScore } from './game/scoring.js';
@@ -48,6 +50,20 @@ function onToggleAmbience() {
   toggleBaseDiningAmbience();
   syncAmbienceButton();
   message(isBaseDiningAmbienceEnabled() ? 'מוזיקת הרקע של הבסיס וחדר האוכל הופעלה.' : 'מוזיקת הרקע הושתקה.', 1400);
+}
+
+function syncSoundButton() {
+  const btn = $('sound-button'), off = isSilent();
+  btn.classList.toggle('is-active', !off);
+  btn.classList.toggle('is-muted', off);
+  btn.setAttribute('aria-pressed', String(!off));
+  btn.setAttribute('aria-label', off ? 'הפעלת כל הצלילים' : 'השתקת כל הצלילים');
+  btn.title = off ? 'הכול מושתק. לחצו להפעלה (M)' : 'השתקת כל הצלילים (M)';
+}
+function onToggleSilent() {
+  const off = toggleSilent();
+  syncSoundButton();
+  message(off ? 'כל הצלילים הושתקו.' : 'הצלילים חזרו.', 1400);
 }
 
 function refreshUi() {
@@ -502,6 +518,7 @@ function bind() {
   $('help-close-button').addEventListener('click', closeHelp);
   $('pause-button').addEventListener('click', usePause);
   $('ambience-button')?.addEventListener('click', onToggleAmbience);
+  $('sound-button').addEventListener('click', onToggleSilent);
   $('resume-button').addEventListener('click', resume);
   document.addEventListener('pointerdown', unlockAudio);
   $('quit-button').addEventListener('click', () => { const fromShift = state.shift; quit(); if (fromShift) openStages(); });
@@ -514,8 +531,10 @@ function bind() {
   document.addEventListener('keydown', e => {
     if (e.key.toLowerCase() === 'p' && !e.repeat) { state.phase === 'game' ? usePause() : resume(); }
     if (e.key === 'Escape' && state.phase === 'game') usePause();
+    if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.target.closest?.('input')) onToggleSilent();
   });
   syncAmbienceButton();
+  syncSoundButton();
 }
 function boot() {
   scene = createGameScene($('game-stage'), worldAction);
