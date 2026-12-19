@@ -42,16 +42,18 @@ export const GAME_CONFIG = {
   fighterPoundAnger: 76,   // his face is furious from here on
   fighterPoundSeconds: 1.5,
   fighterSpillUnits: 1,    // food lost from a random tray per hit
-  // The officer inspects: mistakes cost more while he is in line, a perfect pita doubles the next serving.
+  // The officer inspects: mistakes cost more while he is in line, a perfect pita served before
+  // the inspection ends doubles the next serving.
   officerPenalty: 10,      // instead of extraPenalty
   officerWalkSeconds: 1.8, // he starts to inspect once he has reached the counter
   officerMultiplier: 2,
   officerInspectSeconds: 8,// the inspection is short; after it he waits like everyone else
-  officerAngerSpeed: .5,   // during it everyone holds back, so the player can work carefully
+  officerAngerSpeed: .5,   // during it everyone else holds back, so the player can work carefully
   // The private: patient, but once he cries the rest of the line loses patience faster.
   privateMinLevel: 3,
   privateCryAnger: 76,     // his face is furious from here on
   privateCrySpeed: 1.5,    // for everyone who isn't crying; several criers don't add up
+  upsetGraceSeconds: 11,   // someone who arrives upset still leaves this long at the counter to serve him
   privateRelief: 10,       // serving a crying private calms everyone else by this much
   // The base commander: everyone else stands at attention when he arrives, and the radio doesn't move him.
   commanderAttentionSeconds: 3,
@@ -77,8 +79,8 @@ export const GAME_CONFIG = {
     regular: { label: 'חייל', short: 'חייל', baseAnger: 6.0, orderSize: [2,4], color: '#b0a06d', hat: 'cap' },
     combat: { label: 'לוחם', short: 'לוחם', baseAnger: 6.6, orderSize: [3,5], color: '#7c8750', hat: 'helmet' },
     staff: { label: 'נגד', short: 'נגד', baseAnger: 7.2, orderSize: [3,5], color: '#9c9b76', hat: 'beret' },
-    officer: { label: 'קצין', short: 'קצין', baseAnger: 8.0, orderSize: [4,6], color: '#4f6745', hat: 'officer' },
-    commander: { label: 'מפקד הבסיס', short: 'מפקד', baseAnger: 9.0, orderSize: [5,7], color: '#64724a', hat: 'beret' },
+    officer: { label: 'קצין', short: 'קצין', baseAnger: 8.6, orderSize: [4,6], color: '#4f6745', hat: 'officer' },
+    commander: { label: 'רס״ר הבסיס', short: 'רס״ר', baseAnger: 9.0, orderSize: [5,7], color: '#64724a', hat: 'beret' },
   },
   rankSpawnWeights: [
     { type: 'regular', weight: 55, minLevel: 1 }, { type: 'combat', weight: 25, minLevel: 1 },
@@ -116,6 +118,8 @@ export function levelForServed(served) {
   LEVEL_STARTS.forEach((start, i) => { if (served >= start) level = i + 1; });
   return level;
 }
+// The level that applies right now: a service shift has a fixed one, otherwise it follows the servings.
+export const currentLevel = (state) => state.shift?.def.level ?? levelForServed(state.served);
 export function levelParams(level) {
   if (level <= 7) return LEVELS[level];
   return { target: 4, order: [4, 6], patience: Math.max(20, 24 - (level - 7) * .7), slowJoin: 9 };

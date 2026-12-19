@@ -9,6 +9,7 @@ import functools
 import http.server
 import os
 import socketserver
+import sys
 import threading
 import webbrowser
 
@@ -23,6 +24,8 @@ http.server.SimpleHTTPRequestHandler.extensions_map.update({
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    protocol_version = 'HTTP/1.1'  # lets the browser reuse a connection for several files
+
     def end_headers(self):
         # Without this the browser can mix old cached files with new ones after the game is updated.
         self.send_header('Cache-Control', 'no-cache')
@@ -33,7 +36,9 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
 
 
 class GameServer(socketserver.ThreadingTCPServer):
-    # Several connections at once: browsers open spare ones, and a single idle one must not block the game.
+    # Browsers ask for many files at once. The default waiting line of 5 makes Windows refuse some of them, and then the
+    # game never starts.
+    request_queue_size = 128
     daemon_threads = True
     allow_reuse_address = os.name != 'nt'  # on Windows this would let two servers share one port
 
@@ -50,7 +55,8 @@ def main():
         raise SystemExit('No free port found (8000-8019).')
     url = 'http://localhost:%d' % port
     print('King of Pitia is running at', url, '  (Ctrl+C to stop)')
-    threading.Timer(.8, lambda: webbrowser.open(url)).start()
+    if '--no-browser' not in sys.argv:
+        threading.Timer(.8, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

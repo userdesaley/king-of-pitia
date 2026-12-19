@@ -19,7 +19,7 @@
   <main id="game-shell">
     <header id="game-hud" class="topbar hidden">
       <div class="stat"><small>ניקוד</small><strong id="score-value">0</strong></div>
-      <div class="stat"><small>רמה</small><strong id="difficulty-value">1</strong></div>
+      <div class="stat"><small id="difficulty-label">רמה</small><strong id="difficulty-value">1</strong></div>
       <div class="message-line"><span class="brand-mark"><img src="./assets/branding/icon-48.png" alt="" />מלך הפיתיה</span><div id="toast" class="toast" role="status" aria-live="polite"></div></div>
       <div class="topbar-controls">
         <button id="pause-button" class="button button-ghost pause-button" type="button" aria-label="עצירת משחק" title="עצירת משחק (P)">Ⅱ</button>
@@ -35,9 +35,12 @@
       <button type="button" data-call="combat" data-double="1">לוחם <bdi>×2</bdi></button>
       <button type="button" data-call="staff">נגד</button>
       <button type="button" data-call="officer">קצין</button>
-      <button type="button" data-call="commander">מפקד</button>
+      <button type="button" data-call="commander">רס״ר</button>
       <button type="button" data-cat="regular">חתול</button>
       <button type="button" data-cat="big">חתול שחור</button>
+    </div>
+    <div id="shift-bar" class="shift-bar hidden" aria-label="מטרות המשמרת">
+      <b id="shift-time">2:00</b><span id="shift-goal"></span><span id="shift-score"></span><span id="shift-challenge"></span>
     </div>
     <div id="stage-wrap">
       <canvas id="game-stage" role="application" aria-label="דוכן הפיתות: חיילים ממתינים, מגשי אוכל, תורן מטבח וציוד"></canvas>
@@ -48,9 +51,12 @@
           <h1>מלך הפיתיה</h1>
           <div class="hebrew-title" dir="rtl">העם צועד על קיבתו</div>
           <p class="subtitle">פיתה אחת. ארבעה מגשים. בסיס שלם שמחכה.</p>
-          <button id="start-button" class="button button-primary large">התחלת משחק</button>
-          <button id="practice-open" class="button button-olive help-open">מצב אימון: בחירת רמה</button>
-          <button id="help-button" class="button button-light help-open">איך משחקים?</button>
+          <button id="stages-open" class="button button-primary large">שלבי שירות</button>
+          <button id="start-button" class="button button-yellow help-open">משחק אינסופי</button>
+          <div class="menu-pair">
+            <button id="practice-open" class="button button-olive">מצב אימון</button>
+            <button id="help-button" class="button button-light">איך משחקים?</button>
+          </div>
           <div class="controls-note">הרימו פיתה • השלימו את המתכון • הגישו לחייל • P: השהיה</div>
         </div>
         <aside class="score-card panel">
@@ -79,8 +85,11 @@
             <div><h3>👨‍🍳 עובד המטבח</h3><p>כשמגש מתרוקן הדגל שלו אדום. לחצו על התורן הישן במטבח (משמאל), ואז על האוכל שרוצים למלא. כל לחיצה ממלאת 25% מהכמות.</p></div>
             <div><h3>🐱 חתול + 🥄 מרית</h3><p>מרמה 2 מופיע חתול על <b>מגש אחד</b> ואוכל ממנו. הוא לא נעצר לבד! לחצו על <em>המרית</em> (תלויה על הקיר מימין) כדי לגרש אותו, ותראו "קישטה!". הוא חוזר מדי פעם, ויותר בתדירות ככל שהרמה עולה.<br><b>החתול השחור</b> (מרמה 6) קודם אורב: כל עוד הפס האדום מעליו לא נגמר, אפשר לגרש אותו, להציל את כל המגש ולקבל <b>+5</b>. אחר כך הוא אוכל מהר מאוד.</p></div>
             <div><h3>📻 טייפ צבאי</h3><p>ניתן לשימוש לאחר צבירה של <b>100 נקודות</b> חדשות. הטייפ מאפס את כל מדי הכעס ומקפיא אותם ל־10 שניות, בזמן שהמנגינה מנגנת.</p></div>
-            <div><h3>🎙️ מכשיר קשר</h3><p>עולה <b>60 נקודות</b> (יופיע <b>-60</b> על המכשיר). המכשיר קשר מבריח את החיילים למסדר ומלחיץ את החתול. החיילים יחזרו מהמסדר עם אותו מד עצבנות. רק מפקד הבסיס לא זז.</p></div>
+            <div><h3>🎙️ מכשיר קשר</h3><p>עולה <b>60 נקודות</b> (יופיע <b>-60</b> על המכשיר). המכשיר קשר מבריח את החיילים למסדר ומלחיץ את החתול. החיילים יחזרו מהמסדר עם אותו מד עצבנות. רק רס״ר הבסיס לא זז.</p></div>
           </div>
+
+          <h3 class="help-heading">איך אפשר לשחק?</h3>
+          <p class="help-tip">• <b>שלבי שירות:</b> 15 משמרות קצרות עם מטרה, ועד שלושה כוכבים בכל אחת. כוכב ראשון על המטרה, שני על הניקוד ושלישי על אתגר מיוחד. הטייפ ומכשיר הקשר מקולקלים במשמרות. כוכבים שהרווחתם נשמרים.<br>• <b>משחק אינסופי:</b> ממשיכים עד שמישהו מתפוצץ, ונכנסים לטבלת השיאים.<br>• <b>מצב אימון:</b> מתחילים בכל רמה ומזמנים כל דמות.</p>
 
           <h3 class="help-heading">ניקוד</h3>
           <ul class="help-score">
@@ -91,7 +100,7 @@
           </ul>
 
           <h3 class="help-heading">כדאי לדעת</h3>
-          <p class="help-tip">• <b>דרגות:</b> ככל שהדרגה גבוהה יותר החייל פחות סבלני. מהסבלני ביותר לפחות סבלני: חייל, לוחם, נגד, קצין, ומפקד הבסיס כועס הכי מהר.<br>• <b>החייל:</b> הכי סבלני, אבל מרמה 3, כשהוא כמעט מתפוצץ הוא פורץ בבכי וכל האחרים מתעצבנים <b>פי 1.5 מהר יותר</b> (טיפה ליד המד שלהם). הגישו לו בזמן שהוא בוכה, וכולם נרגעים ב־10%.<br>• <b>הלוחם:</b> מרמה 3 הוא רוצה לפעמים <b>שתי פיתות</b> (סימן ×2), ויותר ככל שהרמה עולה. אחרי הראשונה הוא נרגע קצת, והשנייה שווה <b>+15</b>. כשהוא כמעט מתפוצץ הוא דופק על הדלפק ואוכל נשפך מהמגשים, אבל זה גם מבריח חתולים.<br>• <b>הקצין:</b> מרמה 5. כשהוא מגיע יש ביקורת של 8 שניות (לוח הרישום והפס הכחול): רכיב מיותר עולה <b>10 נקודות</b> במקום 5, אבל כולם מתאפקים וכועסים לאט יותר. הגישו לו פיתה בלי אף רכיב מיותר, וההגשה הבאה תהיה שווה <b>ניקוד כפול</b>.<br>• <b>הנגד:</b> הוא אחראי על המחסן. הגישו לו, והוא ימלא עד הסוף את המגש הכי ריק. אבל כל עוד הוא מחכה הוא מאכיל את החתולים, והם מגיעים מהר יותר.<br>• <b>מפקד הבסיס:</b> מרמה 7, ורק אחד בכל פעם. כשהוא מגיע כולם עומדים <b>בהקשב</b> ולא כועסים 3 שניות, אבל הוא עצמו מתעצבן הכי מהר והקשר לא עובד עליו. הגשה לו שווה <b>+20</b> ומרגיעה את כל התור ב־30%.<br>• <b>רמות:</b> ככל שמגישים יותר, הרמה עולה: יותר חיילים, מנות גדולות יותר וחתולים תכופים יותר. אם אתם איטיים, חייל נוסף מצטרף.<br>• <b>השהיה:</b> מקש <b>P</b> או <b>Esc</b>.</p>
+          <p class="help-tip">• <b>דרגות:</b> ככל שהדרגה גבוהה יותר החייל פחות סבלני. מהסבלני ביותר לפחות סבלני: חייל, לוחם, נגד, קצין, ורס״ר הבסיס כועס הכי מהר.<br>• <b>החייל:</b> הכי סבלני, אבל מרמה 3, כשהוא כמעט מתפוצץ הוא פורץ בבכי וכל האחרים מתעצבנים <b>פי 1.5 מהר יותר</b> (טיפה ליד המד שלהם). הגישו לו בזמן שהוא בוכה, וכולם נרגעים ב־10%.<br>• <b>הלוחם:</b> מרמה 3 הוא רוצה לפעמים <b>שתי פיתות</b> (סימן ×2), ויותר ככל שהרמה עולה. אחרי הראשונה הוא נרגע קצת, והשנייה שווה <b>+15</b>. כשהוא כמעט מתפוצץ הוא דופק על הדלפק ואוכל נשפך מהמגשים, אבל זה גם מבריח חתולים.<br>• <b>הקצין:</b> מרמה 5. כשהוא מגיע יש ביקורת של 8 שניות (לוח הרישום והפס הכחול): רכיב מיותר עולה <b>10 נקודות</b> במקום 5, אבל כל השאר מתאפקים וכועסים לאט יותר. הגישו לו פיתה בלי אף רכיב מיותר <b>לפני שהביקורת נגמרת</b>, וההגשה הבאה תהיה שווה <b>ניקוד כפול</b>.<br>• <b>הנגד:</b> הוא אחראי על המחסן. הגישו לו, והוא ימלא עד הסוף את המגש הכי ריק. אבל כל עוד הוא מחכה הוא מאכיל את החתולים, והם מגיעים מהר יותר.<br>• <b>רס״ר הבסיס:</b> מרמה 7, ורק אחד בכל פעם. כשהוא מגיע כולם עומדים <b>בהקשב</b> ולא כועסים 3 שניות, אבל הוא עצמו מתעצבן הכי מהר והקשר לא עובד עליו. הגשה לו שווה <b>+20</b> ומרגיעה את כל התור ב־30%.<br>• <b>רמות:</b> ככל שמגישים יותר, הרמה עולה: יותר חיילים, מנות גדולות יותר וחתולים תכופים יותר. אם אתם איטיים, חייל נוסף מצטרף.<br>• <b>השהיה:</b> מקש <b>P</b> או <b>Esc</b>.</p>
           <button id="help-close-button" class="button button-primary large">הבנתי, מתחילים!</button>
         </div>
       </section>
@@ -104,6 +113,40 @@
           <button id="pause-help-button" class="button button-light large">הוראות</button>
           <button id="quit-button" class="button button-light large">חזרה לתפריט</button>
           <div class="controls-note">לחצו P כדי להמשיך</div>
+        </div>
+      </section>
+
+      <section id="stages-screen" class="screen hidden">
+        <div class="panel stages-card">
+          <div class="stages-head"><h2>שלבי שירות</h2><span id="stages-total"></span></div>
+          <ol id="stages-list" class="stages-list"></ol>
+          <button id="stages-back" class="button button-light">חזרה לתפריט</button>
+        </div>
+      </section>
+
+      <section id="brief-screen" class="screen hidden">
+        <div class="modal-card panel brief-card">
+          <div id="brief-stage" class="eyebrow"></div>
+          <h2 id="brief-name"></h2>
+          <p id="brief-story"></p>
+          <p id="brief-tip" class="brief-tip"></p>
+          <ul id="brief-stars" class="star-lines"></ul>
+          <p id="brief-time" class="brief-time"></p>
+          <button id="brief-start" class="button button-primary large">יוצאים למשמרת</button>
+          <button id="brief-back" class="button button-light">חזרה לשלבים</button>
+        </div>
+      </section>
+
+      <section id="shift-screen" class="screen hidden">
+        <div class="modal-card panel brief-card">
+          <h2 id="shift-title"></h2>
+          <div id="shift-stars" class="big-stars" role="img"></div>
+          <p id="shift-text"></p>
+          <ul id="shift-lines" class="star-lines"></ul>
+          <p id="shift-end" class="brief-tip hidden">סיימתם את כל שלבי השירות. אתם מלך הפיתיה! המשחק האינסופי מחכה לכם.</p>
+          <button id="shift-next" class="button button-primary large"></button>
+          <button id="shift-retry" class="button button-light">לשחק שוב את המשמרת</button>
+          <button id="shift-map" class="button button-light">לכל השלבים</button>
         </div>
       </section>
 

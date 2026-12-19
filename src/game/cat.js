@@ -1,4 +1,4 @@
-import { GAME_CONFIG, bigCatWarnSeconds, catDelayForLevel, catEatSeconds, levelForServed } from '../config.js';
+import { GAME_CONFIG, bigCatWarnSeconds, catDelayForLevel, catEatSeconds, currentLevel } from '../config.js';
 
 // Cat state: null | { kind, tray, eatTimer, moveTimer, warnTimer, warnTotal, bites, lingerTimer }.
 // The regular cat eats unit by unit. From advanced levels a large black cat may come instead: it stalks a tray
@@ -10,21 +10,24 @@ const stockedTrays = (state, exceptIndex = -1) => state.trays
   .filter(({ tray, index }) => tray.stockUnits > 0 && index !== exceptIndex)
   .map(({ index }) => index);
 
+// A service shift decides which cats come and how often; otherwise the level does.
+const nextCatDelay = (state) => (state.shift?.def.catEvery ? state.shift.def.catEvery * (.85 + Math.random() * .3) : catDelayForLevel(currentLevel(state)));
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
 export function catStep(state, dt) {
   const events = [];
   if (state.gameOver) return events;
-  const level = levelForServed(state.served);
+  const level = currentLevel(state);
 
   if (!state.cat) {
-    if (level < GAME_CONFIG.catMinLevel && !state.nextCat) return events;
+    const cats = state.shift?.def.cats;
+    if (cats === 'none' || (level < GAME_CONFIG.catMinLevel && !state.nextCat)) return events;
     const fed = state.radioAwayTimer <= 0 && state.queue.some((customer) => customer.type === 'staff'); // the NCO slips food to the cats
     state.catTimer -= dt * (fed ? GAME_CONFIG.ncoCatSpeed : 1);
     if (state.catTimer > 0) return events;
     const options = stockedTrays(state);
     if (!options.length) { state.catTimer = 3; return events; } // nothing to eat yet; look again soon
-    const bigChance = level >= GAME_CONFIG.bigCatMinLevel
+    const bigChance = cats === 'big' ? 1 : cats === 'regular' ? 0 : cats === 'both' ? .4 : level >= GAME_CONFIG.bigCatMinLevel
       ? Math.min(GAME_CONFIG.bigCatChanceMax, GAME_CONFIG.bigCatChance + (level - GAME_CONFIG.bigCatMinLevel) * GAME_CONFIG.bigCatChanceStep)
       : 0;
     const kind = state.nextCat ?? (Math.random() < bigChance ? 'big' : 'regular'); // nextCat: called from practice mode
@@ -57,7 +60,7 @@ export function catStep(state, dt) {
         events.push({ type: 'move', tray: cat.tray });
       } else {
         state.cat = null;
-        state.catTimer = catDelayForLevel(level);
+        state.catTimer = nextCatDelay(state);
         events.push({ type: 'leave' });
       }
     }
@@ -81,13 +84,14 @@ function bigCatStep(state, cat, level, dt) {
     if (cat.eatTimer > 0) return [];
     cat.eatTimer = GAME_CONFIG.bigCatBiteSeconds;
     cat.bites += 1;
+    state.stats.bigBites += 1;
     tray.stockUnits = Math.max(0, tray.stockUnits - GAME_CONFIG.bigCatBiteUnits);
     return [{ type: 'bite', tray: cat.tray, kind: 'big', first: cat.bites === 1, emptied: tray.stockUnits === 0 }];
   }
   cat.lingerTimer -= dt;
   if (cat.lingerTimer > 0) return [];
   state.cat = null;
-  state.catTimer = catDelayForLevel(level);
+  state.catTimer = nextCatDelay(state);
   return [{ type: 'leave', kind: 'big' }];
 }
 
@@ -96,6 +100,8 @@ export function scareCat(state) {
   if (!state.cat) return { ok: false };
   const { tray, kind, bites } = state.cat;
   state.cat = null;
-  state.catTimer = catDelayForLevel(levelForServed(state.served));
+  state.catTimer = nextCatDelay(state);
+  state.stats.shooed += 1;
+  if (kind === 'big' && bites === 0) state.stats.saved += 1;
   return { ok: true, tray, kind, saved: kind === 'big' && bites === 0 }; // saved: chased away before it ate anything
 }

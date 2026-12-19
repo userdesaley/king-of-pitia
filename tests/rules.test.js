@@ -9,6 +9,9 @@ import { createCustomer, customerAngerStep, spawnCustomer, spawnStep } from '../
 import { catStep, scareCat } from '../src/game/cat.js';
 import { attentionStep, calmLine, crier, cryStep, inspectStep, inspector, ncoRefill, poundStep, presentQueue, scoreServing, servePoints, takePita } from '../src/game/abilities.js';
 import { isTapeReady, useRadio, useTape } from '../src/game/tape.js';
+import { SHIFTS, beginShift, countStars, isUnlocked, saveStars, shiftProgress, shiftStars, shiftStep } from '../src/game/shifts.js';
+import { serve } from '../src/game/serving.js';
+import { PLAYERS, measure } from './bot.js';
 import { sanitizeName } from '../src/game/scoring.js';
 
 const withPita = (needed = {}) => {
@@ -156,7 +159,7 @@ test('a late swat saves part of the tray, no swat loses all of it', () => {
 test('serving the NCO fills only the emptiest tray', () => {
   const state = createGameState();
   [4, 7, 1.5, 9].forEach((n, i) => { state.trays[i].stockUnits = n; });
-  assert.deepEqual(ncoRefill(state), { index: 2 });
+  assert.deepEqual(ncoRefill(state), { index: 2, units: 8.5 });
   assert.deepEqual(state.trays.map((t) => t.stockUnits), [4, 7, 10, 9]);
   state.trays.forEach((t) => { t.stockUnits = 10; });
   assert.equal(ncoRefill(state), null);
@@ -266,6 +269,63 @@ test('commanders and officers are neither rare nor common, and never two command
   for (let i = 0; i < 500; i += 1) { spawnCustomer(state); assert.notEqual(state.queue.pop().type, 'commander'); }
 });
 
+const inShift = (id) => { const state = createGameState(); beginShift(state, SHIFTS.find((s) => s.id === id)); return state; };
+
+test('a shift ends on time and stars need the goal first', () => {
+  const state = inShift('1-1'), { def } = state.shift;
+  let t = 0; while (!shiftStep(state, .5)) t += .5;
+  assert.equal(Math.round(t + .5), def.seconds);
+  state.score = def.score;
+  assert.deepEqual(shiftStars(state), [false, false, false]);
+  state.stats.pitas = def.goal.count;
+  assert.deepEqual(shiftStars(state), [true, true, true]);
+  state.stats.extras = 1; state.score = def.score - 1;
+  assert.deepEqual(shiftStars(state), [true, false, false]);
+});
+
+test('only the soldiers of the shift arrive, and the featured one often enough', () => {
+  for (const shift of SHIFTS) {
+    const state = createGameState(); beginShift(state, shift);
+    let since = 0;
+    for (let i = 0; i < 200; i += 1) {
+      const c = spawnCustomer(state); state.queue = [];
+      assert.ok(c.type in shift.ranks || c.type === shift.feature?.type, `${shift.id} ${c.type}`);
+      const featured = shift.feature && c.type === shift.feature.type && (!shift.feature.double || c.doubleOrder);
+      since = featured ? 0 : since + 1;
+      if (shift.feature) assert.ok(since < shift.feature.every, `${shift.id} waited ${since}`);
+    }
+  }
+});
+
+test('servings are counted for the goal', () => {
+  const state = inShift('2-2'), fighter = createCustomer(3, { type: 'combat', double: true });
+  state.queue.push(fighter);
+  const hand = () => { state.pita = { ...state.activeOrder }; return serve(state, fighter); };
+  assert.equal(hand().wantsMore, true);
+  assert.equal(shiftProgress(state).now, 0);
+  assert.equal(hand().points, 15);
+  assert.equal(shiftProgress(state).now, 1);
+  assert.equal(state.queue.length, 0);
+});
+
+test('stars add up between tries and open the next shift', () => {
+  assert.equal(isUnlocked({}, '1-1'), true);
+  assert.equal(isUnlocked({}, '1-2'), false);
+  saveStars('1-1', [true, false, true]);
+  const stars = saveStars('1-1', [true, true, false]);
+  assert.deepEqual(stars, [true, true, true]);
+  assert.equal(countStars({ '1-1': stars }), 3);
+  assert.equal(isUnlocked({ '1-1': stars }, '1-2'), true);
+});
+
+test('every shift is fair for a simulated player', () => {
+  for (const shift of SHIFTS) {
+    const average = measure(shift, PLAYERS.average, 40), good = measure(shift, PLAYERS.good, 40);
+    assert.ok(good.goal >= .45, `${shift.id}: good players reach the goal in ${good.goal}`);
+    assert.ok(good.goal >= average.goal - .1, `${shift.id}: skill should matter`);
+  }
+});
+
 test('practice mode can switch losing off', () => {
   const state = createGameState(); spawnCustomer(state); state.noLose = true;
   assert.equal(customerAngerStep(state, 1000), null);
@@ -315,10 +375,10 @@ test('mistakes cost 10 only while the officer is at the counter', () => {
 });
 
 test('a perfect pita for the officer doubles exactly one serving', () => {
-  const state = withPita(), officer = { type: 'officer', pitasLeft: 1 }, soldier = { type: 'regular', pitasLeft: 1 }, fighter = { type: 'combat', doubleOrder: true, pitasLeft: 1 };
+  const state = withPita(), officer = { type: 'officer', pitasLeft: 1, inspectLeft: 5 }, soldier = { type: 'regular', pitasLeft: 1 }, fighter = { type: 'combat', doubleOrder: true, pitasLeft: 1 };
   state.activeOrder = { falafel: 1, fries: 0, salad: 0, hummus: 0 };
   state.pita.falafel = 1;
-  assert.deepEqual(scoreServing(state, soldier), { points: 5, doubled: false, perfect: true });
+  assert.deepEqual(scoreServing(state, soldier), { points: 5, doubled: false, perfect: true, approved: false });
   assert.equal(state.doubleNext, false);
   assert.equal(scoreServing(state, officer).points, 5);
   assert.equal(state.doubleNext, true);

@@ -13,6 +13,7 @@ export function addIngredient(state, ingredientId, penalty = GAME_CONFIG.extraPe
     state.remainingCounts[ingredientId] -= 1;
     return { ok:true, extra:false, points:GAME_CONFIG.itemPoints, remaining:state.remainingCounts[ingredientId] };
   }
+  state.stats.extras += 1;
   // Not needed: it still lands in the pita, but costs points.
   return { ok:true, extra:true, points:-penalty, remaining:0 };
 }
@@ -20,6 +21,6 @@ export function refillTray(state, ingredientId) {
   const tray=state.trays.find(t=>t.id===ingredientId);
   if(!tray) return {ok:false,reason:'המגש אינו זמין.'};
   if(tray.stockUnits>=10) return {ok:false,reason:'המגש כבר מלא.'};
-  tray.stockUnits=Math.min(10,tray.stockUnits+2.5);
+  tray.stockUnits=Math.min(10,tray.stockUnits+(state.shift?.def.refill??2.5));
   return {ok:true,stock:tray.stockUnits*10};
 }

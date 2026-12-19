@@ -1,10 +1,12 @@
-import { GAME_CONFIG, INGREDIENTS, levelForServed, servedForLevel } from './config.js';
+import { GAME_CONFIG, INGREDIENTS, currentLevel, levelForServed, servedForLevel } from './config.js';
 import { createGameState } from './game/state.js';
 import { generateOrder } from './game/orders.js';
 import { customerAngerStep, spawnCustomer, spawnStep } from './game/customers.js';
 import { addIngredient, refillTray } from './game/trays.js';
 import { catStep, scareCat } from './game/cat.js';
-import { attentionStep, calmLine, crier, cryStep, inspectStep, inspector, isCrying, ncoRefill, poundStep, presentQueue, scoreServing, takePita } from './game/abilities.js';
+import { attentionStep, crier, cryStep, inspectStep, inspector, isCrying, poundStep, presentQueue } from './game/abilities.js';
+import { serve } from './game/serving.js';
+import { beginShift, isUnlocked, loadService, saveStars, shiftAfter, shiftById, shiftStars, shiftStep } from './game/shifts.js';
 import { isRadioReady, isTapeReady, tapeProgress, useRadio, useTape } from './game/tape.js';
 import {
   isBaseDiningAmbienceEnabled,
@@ -26,7 +28,7 @@ import {
 } from './audio/audio.js';
 import { loadHighScores, sanitizeName, saveHighScore } from './game/scoring.js';
 import { createGameScene } from './render/stage/stage.js';
-import { renderHighScores, showGameHud, showLayer, showToast, showFlash, hideFlash, updateHud } from './render/ui.js';
+import { fillBrief, fillShiftResult, renderHighScores, renderShiftBar, renderStages, showGameHud, showLayer, showToast, showFlash, hideFlash, updateHud } from './render/ui.js';
 
 const $ = id => document.getElementById(id);
 let state = createGameState(), highScores = loadHighScores(), scene, lastFrame = 0, renderUiTimer = 0;
@@ -50,11 +52,12 @@ function onToggleAmbience() {
 
 function refreshUi() {
   updateHud(state);
+  if (state.shift) renderShiftBar(state);
   // While the radio call-up is active the soldiers are away from the stand (and can't be clicked).
   scene.setCustomers(presentQueue(state), state.offenderId);
   scene.setTrayData(state.trays, state.remainingCounts);
   scene.setPita(state.pita);
-  scene.setCatThreat(state.cat?.kind === 'big' ? state.cat.warnTimer / state.cat.warnTotal : 0, Boolean(state.cat) && !state.catShooed);
+  scene.setCatThreat(state.cat?.kind === 'big' ? state.cat.warnTimer / state.cat.warnTotal : 0, Boolean(state.cat) && !state.catShooed && !noSpatula());
   scene.setWorker(state.workerOpen);
   scene.setDouble(state.doubleNext);
   scene.setCrying(crier(state) ? state.queue.filter(c => !isCrying(c)).map(c => c.id) : []);
@@ -62,18 +65,19 @@ function refreshUi() {
   scene.setGearState({
     tapeReady: isTapeReady(state),
     tapePlaying: state.tapePlaying,
-    tapeProgress: tapeProgress(state) / GAME_CONFIG.tapeScoreStep,
+    broken: state.toolsBroken,
+    tapeProgress: state.toolsBroken ? 0 : tapeProgress(state) / GAME_CONFIG.tapeScoreStep,
     tapeLeft: state.tapePlayTimer,
     radioAway: state.radioAwayTimer > 0,
-    tapeLabel: state.tapePlaying ? `עוד ${Math.ceil(state.tapePlayTimer)} שניות` : (isTapeReady(state) ? 'טייפ מוכן!' : `טייפ ${tapeProgress(state)}/100`),
+    tapeLabel: state.toolsBroken ? 'מקולקל' : state.tapePlaying ? `עוד ${Math.ceil(state.tapePlayTimer)} שניות` : (isTapeReady(state) ? 'טייפ מוכן!' : `טייפ ${tapeProgress(state)}/100`),
     radioReady: isRadioReady(state),
-    radioLabel: state.radioAwayTimer > 0 ? 'במסדר...' : 'מכשיר קשר',
+    radioLabel: state.toolsBroken ? 'מקולקל' : state.radioAwayTimer > 0 ? 'במסדר...' : 'מכשיר קשר',
   });
 }
 
 function message(msg, duration = 1800) { showToast(msg, duration); }
 
-function startGame({ level = 0 } = {}) { // level > 0 = practice mode from that level
+function startGame({ level = 0, shift = null } = {}) { // level > 0 = practice mode from that level, shift = a service shift
   stopTapeSong();
   stopRadioCall();
   stopPoliceSiren();
@@ -91,7 +95,10 @@ function startGame({ level = 0 } = {}) { // level > 0 = practice mode from that 
     state.activeOrder = generateOrder(level);
     state.remainingCounts = { ...state.activeOrder };
   }
+  if (shift) beginShift(state, shift);
+  scene.setSick(shift?.refill ?? 0);
   $('practice-bar').classList.toggle('hidden', !state.practice);
+  $('shift-bar').classList.toggle('hidden', !shift);
   spawnCustomer(state);
   renderUiTimer = 0;
   showGameHud(true);
@@ -99,7 +106,7 @@ function startGame({ level = 0 } = {}) { // level > 0 = practice mode from that 
   $('player-name').value = '';
   $('name-error').textContent = '';
   refreshUi();
-  message(state.practice ? `אימון ברמה ${level}. הכפתורים למעלה מזמינים דמויות.` : 'לחצו על הפיתה, הרכיבו את המנה ולחצו על הלקוח שתרצו להגיש לו.', 2600);
+  message(shift ? `${shift.name}: ${shift.tip ?? 'בהצלחה!'}` : state.practice ? `אימון ברמה ${level}. הכפתורים למעלה מזמינים דמויות.` : 'לחצו על הפיתה, הרכיבו את המנה ולחצו על הלקוח שתרצו להגיש לו.', shift ? 4200 : 2600);
 }
 
 function togglePita() {
@@ -132,7 +139,7 @@ function toggleWorker() {
   if (state.phase !== 'game') return;
   state.workerOpen = !state.workerOpen;
   refreshUi();
-  message(state.workerOpen ? 'בחרו אוכל ליד התורן: כל לחיצה ממלאת 25% מהמגש.' : 'מגשי המילוי נסגרו.');
+  message(state.workerOpen ? 'בחרו אוכל ליד התורן: ' + (state.shift?.def.refill ? `התורן חולה, אז כל לחיצה ממלאת רק ${state.shift.def.refill * 10}%.` : 'כל לחיצה ממלאת 25% מהמגש.') : 'מגשי המילוי נסגרו.');
 }
 
 function workerRefill(id) {
@@ -146,13 +153,16 @@ function workerRefill(id) {
 
 // ---- Tray cat: arrives on a stocked tray, eats it bite by bite, and is shooed by the spatula or the radio ----
 const trayName = i => INGREDIENTS[i]?.name ?? '';
+const noSpatula = () => state.shift?.def.challenge === 'noSpatula';
 function handleCatEvents(events) {
   if (!events.length) return;
   for (const e of events) {
     if (e.type === 'arrive') {
       scene.catArrive(e.tray, e.kind);
       playCatSound('meow');
-      if (e.kind === 'big') {
+      if (noSpatula()) {
+        message(`חתול על מגש ה${trayName(e.tray)}! תנו ללוחם לדפוק על הדלפק ולהבריח אותו.`, 3000);
+      } else if (e.kind === 'big') {
         message(`החתול השחור אורב למגש ה${trayName(e.tray)}! לחצו על המרית לפני שהוא מתחיל לאכול.`, 3400);
       } else {
         message(e.first ? `חתול על מגש ה${trayName(e.tray)}! לחצו על המרית כדי לגרש אותו.` : `חתול על מגש ה${trayName(e.tray)}!`, 2600);
@@ -193,6 +203,7 @@ function onSpatula() {
   if (!scared.ok) { message('אין חתול על המגשים כרגע. המרית נשארת על הקיר.', 1400); return; }
   scene.catFlee(true);
   playCatSound('hiss');
+  state.stats.spatula += 1;
   state.catShooed = true; // the player knows the spatula now, so the arrow isn't needed any more
   if (scared.saved) {
     state.score += GAME_CONFIG.bigCatSaveBonus;
@@ -223,7 +234,7 @@ function onRadio() {
   if (commander) scene.speak(commander.slot, 'עליי לא צועקים!', 4);
   const hadCat = scareCat(state).ok;
   if (hadCat) { scene.catFlee(false); playCatSound('hiss'); }
-  if (commander) message('כולם רצו למסדר, חוץ מהמפקד! הוא ממשיך לחכות ולהתעצבן.', 3600);
+  if (commander) message('כולם רצו למסדר, חוץ מהרס״ר! הוא ממשיך לחכות ולהתעצבן.', 3600);
   else message('החיילים נעלמו למסדר ויחזרו בעוד 5 שניות. מדי העצבנות לא אופסו. ירדו 60 נקודות.' + (hadCat ? ' גם החתול ברח מהרעש.' : ''));
   refreshUi();
 }
@@ -234,35 +245,21 @@ function serveCustomer(customer) {
     message('הפיתה עדיין לא מוכנה. השלימו את כל הכמויות לפני ההגשה.');
     return;
   }
-  const levelBefore = levelForServed(state.served);
-  const wasCrying = isCrying(customer);
-  const { points: earned, doubled, perfect } = scoreServing(state, customer), wantsMore = takePita(customer);
-  state.score += earned;
+  const levelBefore = currentLevel(state);
+  const { points: earned, doubled, perfect, approved, wantsMore, wasCrying, calms, supply } = serve(state, customer);
   scene.popupAtSlot(customer.slot, `+${earned}`, 'gold');
-  state.served += 1;
-  state.slowTimer = 0;
-  if (!wantsMore) state.queue = state.queue.filter(c => c.id !== customer.id);
-  if (customer.type === 'officer') scene.verdict(customer.slot, perfect ? 'עומד בתקן!' : 'ככה לא מגישים');
-  if (wasCrying || customer.type === 'commander') {
-    calmLine(state, wasCrying ? GAME_CONFIG.privateRelief : GAME_CONFIG.commanderRelief);
-    if (wasCrying) scene.verdict(customer.slot, 'אמא תשמע על זה!');
-    scene.relief(state.queue.map(c => c.slot));
-  }
-  scene.servePita(customer.slot, wantsMore); // pita flies to the customer before the state drops it
-  state.pita = null;
-  // Only a successful serving creates the next random recipe. Arrivals never alter it.
-  const level = levelForServed(state.served);
-  state.activeOrder = generateOrder(level);
-  state.remainingCounts = { ...state.activeOrder };
-  state.workerOpen = false;
-  const supply = customer.type === 'staff' ? ncoRefill(state) : null;
+  if (customer.type === 'officer') scene.verdict(customer.slot, approved ? 'עומד בתקן!' : perfect ? 'איחרתם לביקורת' : 'ככה לא מגישים');
+  if (wasCrying) scene.verdict(customer.slot, 'אמא תשמע על זה!');
+  if (calms) scene.relief(state.queue.map(c => c.slot));
+  scene.servePita(customer.slot, wantsMore); // pita flies to the customer before refreshUi clears the plate
+  const level = currentLevel(state);
   if (supply) {
     scene.supplyTray(supply.index, customer.slot);
     message(`הנגד פתח את המחסן: מגש ה${trayName(supply.index)} מלא!`, 2600);
   } else if (wantsMore) message('הלוחם נרגע קצת, אבל הוא רוצה עוד פיתה!', 2400);
-  else if (customer.type === 'commander') message(`המפקד מרוצה! נוספו ${earned} נקודות${state.queue.length ? ' וכל התור נרגע' : ''}.`, 2800);
+  else if (customer.type === 'commander') message(`הרס״ר מרוצה! נוספו ${earned} נקודות${state.queue.length ? ' וכל התור נרגע' : ''}.`, 2800);
   else if (wasCrying) message(state.queue.length ? 'החייל הפסיק לבכות, וכולם נרגעו קצת.' : 'החייל הפסיק לבכות.', 2400);
-  else if (customer.type === 'officer') message(perfect ? 'פיתה לפי התקן! ההגשה הבאה שווה ניקוד כפול.' : 'הקצין לקח את הפיתה, אבל היה בה רכיב מיותר. אין ניקוד כפול.', 2600);
+  else if (customer.type === 'officer') message(approved ? 'פיתה לפי התקן! ההגשה הבאה שווה ניקוד כפול.' : perfect ? 'פיתה מושלמת, אבל הביקורת כבר נגמרה. אין ניקוד כפול.' : 'הקצין לקח את הפיתה, אבל היה בה רכיב מיותר. אין ניקוד כפול.', 2600);
   else message(`${doubled ? 'ניקוד כפול! ' : ''}הגשה מוצלחת ל${customer.label}! נוספו ${earned} נקודות.`);
   if (level > levelBefore) { showFlash(`רמה ${level}!`, 1600); }
   refreshUi();
@@ -310,6 +307,7 @@ function quit() {
   state.gameOver = true;
   showGameHud(false);
   $('practice-bar').classList.add('hidden');
+  $('shift-bar').classList.add('hidden');
   highScores = loadHighScores();
   renderHighScores(highScores.scores, highScores.storageAvailable);
   showLayer('start-screen');
@@ -328,13 +326,15 @@ function beginJailSequence(offender) {
   scene.hideCat();
   showGameHud(false);
   $('practice-bar').classList.add('hidden');
-  $('jail-title').textContent = offender.type === 'commander' ? 'המפקד אמר את דברו!' : 'משטרה צבאית!';
+  $('shift-bar').classList.add('hidden');
+  $('jail-title').textContent = offender.type === 'commander' ? 'הרס״ר אמר את דברו!' : 'משטרה צבאית!';
   $('jail-caption').textContent = `${offender.label} איבד סבלנות. המשטרה הצבאית באה לעצור אתכם.`;
   scene.setCustomers(presentQueue(state), offender.id);
   scene.startJailSequence();
   showLayer('jail-screen');
 }
 function finishJail() {
+  if (state.shift) { showShiftResult(true); return; }
   if (state.practice) { state.phase = 'practice'; showLayer('practice-screen'); return; } // practice scores are not saved
   state.phase = 'name';
   $('final-score').textContent = state.score;
@@ -366,6 +366,7 @@ function worldAction(action, index) {
 function update(dt) {
   if (state.phase === 'game') {
     state.elapsed += dt;
+    if (state.shift && shiftStep(state, dt)) { endShift(); return; }
     if (state.tapePlaying) {
       state.tapePlayTimer -= dt;
       if (state.tapePlayTimer <= 0) {
@@ -390,18 +391,21 @@ function update(dt) {
     if (commander) {
       playFx('attention');
       scene.attention(commander.slot, GAME_CONFIG.commanderAttentionSeconds);
-      message('המפקד כאן! כולם בהקשב ל־3 שניות. הגישו לו מהר, הוא הכי חסר סבלנות.', 3600);
+      message('הרס״ר כאן! כולם בהקשב ל־3 שניות. הגישו לו מהר, הוא הכי חסר סבלנות.', 3600);
       refreshUi();
     }
     if (cryStep(state)) { playFx('cry'); message('החייל פרץ בבכי וכולם מתעצבנים מהר יותר! הגישו לו פיתה.', 3000); refreshUi(); }
     const inspection = inspectStep(state, dt);
-    if (inspection === 'start') message('הקצין בביקורת! רכיב מיותר עולה 10, אבל כולם מתאפקים וכועסים לאט יותר.', 3200);
+    if (inspection === 'start') message('הקצין בביקורת! רכיב מיותר עולה 10, אבל כל השאר מתאפקים. פיתה מושלמת עכשיו תכפיל את ההגשה הבאה!', 3200);
     if (inspection === 'end') { message('הביקורת הסתיימה.', 1600); refreshUi(); }
     if (spawnStep(state, dt)) refreshUi();
     const offender = customerAngerStep(state, dt);
     if (offender) beginJailSequence(offender);
     renderUiTimer += dt;
     if (renderUiTimer >= .12) { renderUiTimer = 0; refreshUi(); }
+  } else if (state.phase === 'shiftend') {
+    state.endTimer -= dt;
+    if (state.endTimer <= 0) showShiftResult(false);
   } else if (state.phase === 'jail') {
     state.jailTimer += dt;
     const p = Math.min(1, state.jailTimer / GAME_CONFIG.jailSequenceSeconds);
@@ -416,6 +420,45 @@ function frame(t) {
   if (state.phase !== 'paused') scene.render(dt); // the stage freezes together with the game
   requestAnimationFrame(frame);
 }
+// ---- Service stages: map -> briefing -> shift -> result ----
+let briefing = null;
+function openStages() { renderStages(loadService()); showLayer('stages-screen'); }
+function openBrief(shift) { briefing = shift; fillBrief(shift, loadService()[shift.id]); showLayer('brief-screen'); }
+function endShift() { // time is up: everyone walks off, then the result appears
+  state.phase = 'shiftend';
+  state.endTimer = 1.8;
+  state.finalStars = shiftStars(state);
+  if (state.tapePlaying) { state.tapePlaying = false; stopTapeSong(); }
+  state.queue = [];
+  state.radioAwayTimer = 0;
+  state.cat = null;
+  scene.catFlee(false);
+  playFx('attention');
+  showFlash('המשמרת נגמרה!', 1700);
+  refreshUi();
+}
+function showShiftResult(lost) {
+  const shift = state.shift.def, stars = lost ? [false, false, false] : state.finalStars;
+  state.phase = 'results';
+  if (stars[0]) saveStars(shift.id, stars);
+  const next = shiftAfter(shift.id), progress = loadService();
+  fillShiftResult({ state, shift, stars, lost, next: next && isUnlocked(progress, next.id) ? next : null });
+  stopBaseDiningAmbience();
+  showGameHud(false);
+  $('shift-bar').classList.add('hidden');
+  showLayer('shift-screen');
+}
+function bindShifts() {
+  $('stages-open').addEventListener('click', openStages);
+  $('stages-back').addEventListener('click', () => showLayer('start-screen'));
+  $('stages-list').addEventListener('click', e => { const b = e.target.closest('[data-shift]'); if (b && !b.disabled) openBrief(shiftById(b.dataset.shift)); });
+  $('brief-start').addEventListener('click', () => startGame({ shift: briefing }));
+  $('brief-back').addEventListener('click', openStages);
+  $('shift-next').addEventListener('click', () => openBrief(shiftAfter(state.shift.def.id)));
+  $('shift-retry').addEventListener('click', () => startGame({ shift: state.shift.def }));
+  $('shift-map').addEventListener('click', () => { quit(); openStages(); });
+}
+
 // ---- Practice mode: start at any level and call any soldier or cat ----
 const PRACTICE_SCORE = 200, PRACTICE_LEVELS = 12; // enough points to try the tape and the radio
 function setPracticeLevel(level) {
@@ -426,7 +469,7 @@ function setPracticeLevel(level) {
 }
 function callSoldier(type, wanted = {}) {
   if (state.radioAwayTimer > 0) { message('החיילים במסדר. חכו שיחזרו.'); return; }
-  if (type === 'commander' && state.queue.some(c => c.type === 'commander')) { message('כבר יש מפקד בתור. אחד מספיק!'); return; }
+  if (type === 'commander' && state.queue.some(c => c.type === 'commander')) { message('כבר יש רס״ר בתור. אחד מספיק!'); return; }
   if (state.queue.length >= GAME_CONFIG.maxQueue) { // make room: whoever has waited longest goes
     scene.dismiss(state.queue.shift().id);
   }
@@ -461,11 +504,12 @@ function bind() {
   $('ambience-button')?.addEventListener('click', onToggleAmbience);
   $('resume-button').addEventListener('click', resume);
   document.addEventListener('pointerdown', unlockAudio);
-  $('quit-button').addEventListener('click', quit);
+  $('quit-button').addEventListener('click', () => { const fromShift = state.shift; quit(); if (fromShift) openStages(); });
   $('save-score-button').addEventListener('click', saveScore);
   $('play-again-button').addEventListener('click', () => startGame());
   $('menu-button').addEventListener('click', quit);
   bindPractice();
+  bindShifts();
   $('player-name').addEventListener('keydown', e => { if (e.key === 'Enter') saveScore(); });
   document.addEventListener('keydown', e => {
     if (e.key.toLowerCase() === 'p' && !e.repeat) { state.phase === 'game' ? usePause() : resume(); }

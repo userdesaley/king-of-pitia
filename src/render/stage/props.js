@@ -78,6 +78,17 @@ export const POST = ink('M1592 -3000H5000V710H1592Z', '#a87c4c') + thin('M1592 1
   + ink('M1640 394H1708V412H1640Z', '#b9c0c0');
 // Origin of the spatula = its hook on the wall.
 export const SPATULA = `${ink('M-9 0Q0 -10 9 0L8 128H-8Z', '#a5602c')}<circle cx="0" cy="10" r="4" fill="#14140f"/>${ink('M-5 126H5L7 172H-7Z', '#b9c0c0')}${ink('M-34 172Q0 162 34 172L40 256Q0 266 -40 256Z', '#d5dada')}${['M-20 186H-11L-13 240H-23Z', 'M-4 186H4V240H-4Z', 'M11 186H20L23 240H13Z'].map((d) => ink(d, '#59595d', 'style="stroke-width:3"')).join('')}`;
+// Laid over the tape player and the radio during service shifts, where they don't work.
+const STEAM = (x, y) => [0, 1, 2].map((k) => `<g data-smoke="${k}" data-x="${x}" data-y="${y}"><path d="M-14 10Q-30 8 -24 -6Q-22 -22 -6 -18Q4 -30 16 -18Q30 -14 24 0Q22 14 6 10Q-4 18 -14 10Z" fill="#59595d" class="ink" style="stroke-width:3"/></g>`).join('');
+export const BROKEN_TAPE = `${thin('M1740 208L1764 234L1750 246L1786 274M1764 234L1800 224L1834 238M1640 226L1672 258L1660 276L1694 304', 'stroke-width:4')}
+  ${ink('M1752 262C1740 300 1776 306 1764 340C1752 372 1800 380 1788 410L1796 412C1810 380 1764 372 1774 342C1786 306 1752 300 1762 264Z', '#6a421d', 'style="stroke-width:2.5"')}
+  ${ink('M1800 262C1816 296 1786 310 1802 346C1812 372 1786 384 1800 400L1808 396C1796 384 1822 372 1812 344C1796 310 1826 296 1810 262Z', '#6a421d', 'style="stroke-width:2.5"')}
+  ${thin('M1892 262L1908 236L1888 222L1912 200L1894 184L1916 166', 'stroke:#d5dada;stroke-width:7')}<circle cx="1918" cy="162" r="9" fill="#cf2a1e" class="ink"/>
+  ${ink('M1846 150L1936 182L1928 204L1838 172Z', '#d8d0b4')}${thin('M1860 160l-5 14M1880 168l-5 14M1900 175l-5 14M1918 181l-4 13', 'stroke:#a59c7c')}${STEAM(1700, 130)}`;
+export const BROKEN_RADIO = `${ink('M1790 538H1864V572H1790Z', '#14140f')}${thin('M1794 542L1822 556L1814 562L1846 570M1822 556L1858 544', 'stroke:#d5dada;stroke-width:3')}
+  ${thin('M1880 500L1904 530L1892 544L1922 578M1784 612L1812 634L1806 652L1836 676', 'stroke-width:4')}
+  ${ink('M1846 600L1940 636L1932 660L1838 624Z', '#d8d0b4')}${thin('M1862 610l-6 15M1884 619l-6 15M1906 627l-6 15M1924 634l-5 14', 'stroke:#a59c7c')}
+  ${thin('M1908 498C1916 476 1900 466 1912 448M1922 496C1936 480 1924 470 1938 456', 'stroke:#cf2a1e;stroke-width:5')}<circle cx="1912" cy="446" r="5" fill="#ffd83a" class="ink"/><circle cx="1939" cy="454" r="5" fill="#ffd83a" class="ink"/>${STEAM(1850, 470)}`;
 export const HOOK = { x: 1674, y: 408 };
 
 export function catArt(kind) {

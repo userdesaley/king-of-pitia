@@ -2,7 +2,7 @@
 import { GAME_CONFIG, INGREDIENTS } from '../../config.js';
 import { clamp, drawnVersions, ink, lerp, mix, out, q, reduced, thin } from './draw.js';
 import { CAST, COOK, DANCE, POLICE } from './cast.js';
-import { BACKGROUND, BARS, CUFFED, HOOK, PIECES, PITA_PILE, POST, SHOUT, SPATULA, WAVES, catArt, trayArt } from './props.js';
+import { BACKGROUND, BARS, BROKEN_RADIO, BROKEN_TAPE, CUFFED, HOOK, PIECES, PITA_PILE, POST, SHOUT, SPATULA, WAVES, catArt, trayArt } from './props.js';
 import { createPainter } from './painter.js';
 import { animateActor, createActor, moodForAnger, prepareTemplates, setMood, svgGroup } from './actor.js';
 
@@ -77,6 +77,10 @@ export function createGameScene(canvas, onAction) {
   const cookSay = cookBubble.querySelector('text'), kitchen = { open: false, tossAt: -9 };
   const police = POLICE.map((c) => { const s = createActor(c.id, c.x); s.goal = 1; L.police.append(s.root); L.hands.append(s.hands); s.root.style.display = s.hands.style.display = 'none'; return s; });
 
+  function setSick(units) { // in some shifts the worker fills only a little per click
+    const [first, second] = L.hintSign.querySelectorAll('text');
+    write(first, units ? 'התורן חולה' : 'לחצו על התורן'); write(second, units ? `רק ${units * 10}% בלחיצה` : 'כדי למלא מגשים');
+  }
   function setWorker(open) {
     if (kitchen.open === open) return;
     kitchen.open = open; show(L.dishes, open); show(L.hintSign, !open);
@@ -337,16 +341,21 @@ export function createGameScene(canvas, onAction) {
   }
 
   // ---------------------------------------------------------------- tape player, radio, spatula
-  const gear = { tapeReady: false, tapePlaying: false, tapeProgress: 0, tapeLeft: 0, radioReady: false, radioAway: false }, radioBuzz = { at: -9 };
+  const gear = { broken: false, tapeReady: false, tapePlaying: false, tapeProgress: 0, tapeLeft: 0, radioReady: false, radioAway: false }, radioBuzz = { at: -9 };
   const speakers = list('[data-speaker]'), reels = list('[data-reel]'), leds = list('[data-led]'), notes = list('[data-note]'), waves = list('[data-wave]');
   const tapeBox = id('tapeBox'), radioBox = id('radioBox'), handset = id('handset'), lamp = id('radioLamp'), freq = id('freq'), radioSign = id('radioSign');
   const tapeSign = svgGroup(`${ink('M1690 340H1872V376H1690Z', '#fffbd0')}<text x="1781" y="366" ${TEXT} direction="rtl" font-size="24"></text>`); tapeSign.dataset.action = 'tape'; tapeBox.parentNode.append(tapeSign);
   const tapeText = tapeSign.querySelector('text'), tapePlate = tapeSign.querySelector('path'); drawnVersions(tapePlate, 1);
+  const brokenTape = svgGroup(BROKEN_TAPE), brokenRadio = svgGroup(BROKEN_RADIO);
+  for (const e of [brokenTape, brokenRadio]) { list('path', e).forEach((p) => drawnVersions(p, 1)); show(e, false); }
+  tapeBox.append(brokenTape); radioBox.append(brokenRadio);
+  const smoke = [...list('[data-smoke]', brokenTape), ...list('[data-smoke]', brokenRadio)];
   radioSign.setAttribute('font-size', 13.5);
   function setGearState(next) {
     if (next.radioAway && !gear.radioAway) radioBuzz.at = T;
     Object.assign(gear, next);
-    write(tapeText, next.tapeLabel); color(tapePlate, next.tapeReady ? '#ffd83a' : '#fffbd0'); write(radioSign, next.radioLabel);
+    show(brokenTape, gear.broken); show(brokenRadio, gear.broken);
+    write(tapeText, next.tapeLabel); color(tapePlate, next.broken ? '#ffb3a6' : next.tapeReady ? '#ffd83a' : '#fffbd0'); write(radioSign, next.radioLabel);
   }
   function stepGear() {
     const on = gear.tapePlaying, beat = on ? Math.abs(Math.sin(T * 7.6)) * q : 0, call = gear.tapeReady && !on ? Math.sin(T * 7) * .025 * q : 0;
@@ -354,11 +363,12 @@ export function createGameScene(canvas, onAction) {
     reels.forEach((e) => e.setAttribute('transform', `rotate(${on ? T * 260 * q : 0} ${e.dataset.reel} 242)`));
     const lit = on ? gear.tapeLeft / GAME_CONFIG.tapeSeconds * 5 : gear.tapeProgress * 5;
     leds.forEach((e) => color(e, lit > +e.dataset.led + (on ? 0 : .999) - .001 ? '#7fe03a' : '#3a3a38'));
-    tapeBox.setAttribute('transform', `translate(1781 336) scale(${1 + beat * .02 + call} ${1 - beat * .035 + call}) rotate(${on ? Math.sin(T * 7.6) * 1.5 * q : 0}) translate(-1781 -336)`);
+    tapeBox.setAttribute('transform', `translate(1781 336) scale(${1 + beat * .02 + call} ${1 - beat * .035 + call}) rotate(${on ? Math.sin(T * 7.6) * 1.5 * q : gear.broken ? -4 : 0}) translate(-1781 -336)`);
     notes.forEach((n, k) => { const p = reduced ? .4 : (T * .32 + k / notes.length) % 1; n.setAttribute('opacity', on ? Math.sin(p * Math.PI) : 0); n.setAttribute('transform', `translate(${1700 - p * 1250 + k * 12} ${250 - Math.sin(p * Math.PI) * 60 + Math.sin(p * 18 + k) * 30}) rotate(${Math.sin(T * 4 + k) * 18 * q}) scale(1.3)`); });
     const buzz = T - radioBuzz.at < 2 ? q : 0;
-    handset.setAttribute('transform', `rotate(${Math.sin(T * 50) * 7 * buzz} 1760 540)`); radioBox.setAttribute('transform', `translate(${Math.sin(T * 60) * 2.5 * buzz} 0)`);
-    color(lamp, gear.radioAway ? (Math.sin(T * 9) > 0 ? '#ff4a3a' : '#5a1a14') : gear.radioReady ? '#7fe03a' : '#3a3a38'); write(freq, gear.radioAway ? 'ALERT' : '46.75');
+    handset.setAttribute('transform', gear.broken ? `translate(0 34) rotate(${24 + Math.sin(T * 1.8) * 6 * q} 1760 600)` : `rotate(${Math.sin(T * 50) * 7 * buzz} 1760 540)`); radioBox.setAttribute('transform', `translate(${Math.sin(T * 60) * 2.5 * buzz} 0)`);
+    color(lamp, gear.radioAway ? (Math.sin(T * 9) > 0 ? '#ff4a3a' : '#5a1a14') : gear.radioReady ? '#7fe03a' : '#3a3a38'); write(freq, gear.broken ? '' : gear.radioAway ? 'ALERT' : '46.75');
+    if (gear.broken) smoke.forEach((e) => { const k = reduced ? .4 : (T * .35 + e.dataset.smoke / 3) % 1; e.setAttribute('opacity', (1 - k) * .8); e.setAttribute('transform', `translate(${+e.dataset.x + Math.sin(T * 1.5 + e.dataset.smoke * 2) * 12} ${e.dataset.y - k * 90}) scale(${.5 + k * .8})`); });
     waves.forEach((w, k) => { const p = (T * 1.1 + k / 3) % 1; w.setAttribute('opacity', buzz ? 1 - p : 0); w.setAttribute('r', 20 + p * 120); });
     const k = clamp((T - spat.at) / .85), go = spat.to && k < 1 ? Math.max(0, Math.sin(k * Math.PI)) ** .6 : 0, to = spat.to || HOOK;
     const turn = k < 1 ? (spat.to ? 58 * go + Math.sin(k * Math.PI * 3) * 34 * go : Math.sin(k * Math.PI * 5) * 24 * (1 - k)) : Math.sin(T * 1.6) * 2 * q;
@@ -419,13 +429,13 @@ export function createGameScene(canvas, onAction) {
     [...actors.values()].forEach(removeActor);
     flights.splice(0).forEach((f) => f.g.remove()); pops.splice(0).forEach((p) => p.g.remove());
     dropPita(); hideCat(); setCatThreat(0, false); setDouble(false); setWorker(false); arrest = -1; guide = false; spat.at = -9; spat.to = null; poundAt = -9; attentionUntil = -9; upsetIds = new Set(); radioBuzz.at = -9; kitchen.tossAt = -9;
-    Object.assign(gear, { tapePlaying: false, radioAway: false }); trays.forEach((t) => { t.holdUntil = 0; t.level = t.target = 100; });
+    Object.assign(gear, { tapePlaying: false, radioAway: false, broken: false }); show(brokenTape, false); show(brokenRadio, false); write(radioSign, 'מכשיר קשר'); trays.forEach((t) => { t.holdUntil = 0; t.level = t.target = 100; });
   }
   // A quiet line-up behind the start menu.
   function showcase() { resetForNewGame(); setCustomers([['staff', 0, 20], ['combat', 1, 60], ['officer', 2, 30], ['commander', 3, 55]].map(([type, slot, anger]) => ({ id: `menu-${type}`, type, slot, anger }))); }
 
   return {
-    stage: svg, painter, render, setCustomers, setTrayData, setGearState, setPita, setWorker, setGuide: (on) => { guide = on; }, servePita, animateWorker, supplyTray, resetForNewGame, showcase,
+    stage: svg, painter, render, setCustomers, setTrayData, setGearState, setPita, setWorker, setSick, setGuide: (on) => { guide = on; }, servePita, animateWorker, supplyTray, resetForNewGame, showcase,
     catArrive, catMove, catFlee, catBite, catEmptied, setCatThreat, poundCounter, officerReport, verdict, speak, attention, setCrying, relief, dismiss, setDouble, hideCat, spatulaSwing, startJailSequence, updateJail,
     popupAtTray: (i, text, kind) => popup(text, trayCenter(i) + 20, 700, { color: COLORS[kind] }),
     popupAtSlot: (slot, text, kind) => popup(text, SLOT_X[slot] ?? 900, 330, { color: COLORS[kind], size: 96 }),

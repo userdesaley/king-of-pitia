@@ -30,13 +30,14 @@ export function poundStep(state, dt) {
     const stocked = state.trays.map((tray, i) => (tray.stockUnits > 0 ? i : -1)).filter((i) => i >= 0);
     const tray = stocked.length ? stocked[Math.floor(Math.random() * stocked.length)] : null;
     if (tray !== null) state.trays[tray].stockUnits = Math.max(0, state.trays[tray].stockUnits - GAME_CONFIG.fighterSpillUnits);
+    state.stats.pounds += 1;
     events.push({ customer, tray, scaredCat: scareCat(state).ok });
   }
   return events;
 }
 
 // Officer: his inspection starts when he reaches the counter and lasts a few seconds. Until it ends every wrong
-// ingredient costs more, but everyone in line gets angry more slowly.
+// ingredient costs more, but everyone else in line gets angry more slowly.
 export function inspector(state) {
   if (state.radioAwayTimer > 0) return null;
   return state.queue.find((customer) => customer.inspectLeft > 0 && state.elapsed >= (customer.arrivesAt ?? 0)) || null;
@@ -53,11 +54,12 @@ export function inspectStep(state, dt) {
   return event;
 }
 // Call while the finished pita is still in state.pita. Returns the points for this serving and uses up a waiting double;
-// a perfect pita for the officer doubles the serving after it.
+// a perfect pita that reaches the officer during his inspection doubles the serving after it.
 export function scoreServing(state, customer) {
   const doubled = state.doubleNext, perfect = orderIsExact(state.pita, state.activeOrder);
-  state.doubleNext = customer.type === 'officer' && perfect;
-  return { points: servePoints(customer) * (doubled ? GAME_CONFIG.officerMultiplier : 1), doubled, perfect };
+  const approved = customer.type === 'officer' && perfect && customer.inspectLeft > 0;
+  state.doubleNext = approved;
+  return { points: servePoints(customer) * (doubled ? GAME_CONFIG.officerMultiplier : 1), doubled, perfect, approved };
 }
 
 // Private: when he is nearly out of patience he bursts into tears, and that gets on everyone else's nerves.
@@ -72,6 +74,7 @@ export function crier(state) {
 export function cryStep(state) {
   const customer = crier(state), started = customer && !state.crying;
   state.crying = Boolean(customer);
+  if (started) state.stats.cries += 1;
   return started ? customer : null;
 }
 // Call after the served customer has left the queue.
@@ -99,6 +102,7 @@ export function ncoRefill(state) {
   let index = 0;
   state.trays.forEach((tray, i) => { if (tray.stockUnits < state.trays[index].stockUnits) index = i; });
   if (state.trays[index].stockUnits >= 10) return null; // everything is full already
+  const units = 10 - state.trays[index].stockUnits;
   state.trays[index].stockUnits = 10;
-  return { index };
+  return { index, units };
 }
