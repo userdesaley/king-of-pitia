@@ -511,7 +511,9 @@ function staticNoise(when, duration, volume, lo = 700, hi = 3600, loop = false) 
 
 function speakHebrew(text, onDone) {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
-  const voice = synth?.getVoices?.().find((v) => /^(he|iw)/i.test(v.lang));
+  // Some browsers also list voices that only work online. Prefer one installed on this computer.
+  const hebrew = (synth?.getVoices?.() ?? []).filter((v) => /^(he|iw)/i.test(v.lang));
+  const voice = hebrew.find((v) => v.localService) ?? (navigator.onLine ? hebrew[0] : undefined);
   if (silent || !synth || !voice || typeof SpeechSynthesisUtterance === 'undefined') { onDone(false); return; }
   synth.cancel();
   const utterance = new SpeechSynthesisUtterance(text.replace(/[!]/g, ''));
